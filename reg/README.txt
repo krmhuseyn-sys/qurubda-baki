@@ -1,4 +1,4 @@
-Scaled-down roads of Azerbaijan, Türkiye, Georgia and southern Russia used by the game "Qürubda Bakı"
+Scaled-down roads of Azerbaijan, Türkiye with its Black Sea coast, Georgia, southern Russia, Greece, the Adriatic coast, Italy, France, Geneva, Belgium and the Netherlands, used by the game "Qürubda Bakı"
 
 Licence and credit
   Roads, town streets, buildings, water and land use are derived from OpenStreetMap
@@ -14,6 +14,11 @@ Licence and credit
 
   Terrain heights: Mapzen Terrain Tiles, https://registry.opendata.aws/terrain-tiles
   (SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 courtesy of NOAA).
+  Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
+
+  Through Overture Maps, beside OpenStreetMap: some roads from TomTom (ODbL), some buildings
+  from Microsoft ML Building Footprints (ODbL), Google Open Buildings and Esri Community
+  Maps (CC BY 4.0).
 
 What is real and what is not
   Distances between towns are 1:20; roads, streets and houses are full size; heights 1:7.
