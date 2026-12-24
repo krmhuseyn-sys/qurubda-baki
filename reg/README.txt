@@ -1,0 +1,30 @@
+Scaled-down roads of Azerbaijan, Türkiye and Georgia used by the game "Qürubda Bakı"
+
+Licence and credit
+  Roads, town streets, buildings, water and land use are derived from OpenStreetMap
+  data as published by Overture Maps Foundation (release 2026-12-16). This data set is
+  made available under the Open Database Licence (ODbL) 1.0:
+  https://opendatacommons.org/licenses/odbl/1-0/
+  (c) OpenStreetMap contributors, Overture Maps Foundation
+  https://www.openstreetmap.org/copyright
+  Anyone who asks is to be given these files.
+
+  Land cover: (c) ESA WorldCover project / contains modified Copernicus Sentinel data
+  (2020) processed by ESA WorldCover consortium, CC BY 4.0, through Overture Maps.
+
+  Terrain heights: Mapzen Terrain Tiles, https://registry.opendata.aws/terrain-tiles
+  (SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 courtesy of NOAA).
+
+What is real and what is not
+  Distances between towns are 1:20; roads, streets and houses are full size; heights 1:7.
+  The course of each road follows the real one, smoothed. Kilometre figures are real.
+  Generated: houses that fill gaps along the streets, villages, trees, power lines,
+  petrol stations (invented brand), boats and the simplified models of the sights. The
+  two hanging bridges stand over water that is wider than the scale would make it.
+  The road between Zəngilan and Naxçıvan follows the valley of the Araz.
+
+Files
+  world.json, world.jpg: regions, towns, main roads and seams, and a picture of it all.
+  <region>.txt: base64 of gzip of [u32 length][JSON {name:[offset,length]}][parts]:
+  terrain, cover, roads, buildings, areas, points, meta. Coordinates are metres from the
+  middle of the region (meta.o, in tiles of 256 m); x = east, z = south.
