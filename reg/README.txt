@@ -1,4 +1,4 @@
-Scaled-down roads of Azerbaijan, Türkiye and Georgia used by the game "Qürubda Bakı"
+Scaled-down roads of Azerbaijan, Türkiye, Georgia and southern Russia used by the game "Qürubda Bakı"
 
 Licence and credit
   Roads, town streets, buildings, water and land use are derived from OpenStreetMap

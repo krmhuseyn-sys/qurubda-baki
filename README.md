@@ -1,7 +1,7 @@
 # Qürubda Bakı
 
-Brauzerdə işləyən 3D sürmə oyunu: Bakının mərkəzi real küçələri ilə, üstəgəl Azərbaycan, Türkiyə və Gürcüstanın kiçildilmiş yolları.
-A free browser driving game: central Baku with its real streets, and scaled-down roads of Azerbaijan, Türkiye and Georgia. Not a navigation tool.
+Brauzerdə işləyən 3D sürmə oyunu: Bakının mərkəzi real küçələri ilə, üstəgəl Azərbaycan, Türkiyə, Gürcüstan və Rusiyanın cənubunun kiçildilmiş yolları.
+A free browser driving game: central Baku with its real streets, and scaled-down roads of Azerbaijan, Türkiye, Georgia and southern Russia. Not a navigation tool.
 
 ## Data and licences
 
