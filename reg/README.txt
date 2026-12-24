@@ -16,7 +16,7 @@ Licence and credit
   (SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 courtesy of NOAA).
   Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers.
 
-  Through Overture Maps, beside OpenStreetMap: some roads from TomTom (ODbL), some buildings
+  Through Overture Maps, beside OpenStreetMap: some roads (ODbL; Data from TomTom.), some buildings
   from Microsoft ML Building Footprints (ODbL), Google Open Buildings and Esri Community
   Maps (CC BY 4.0).
 
@@ -33,3 +33,5 @@ Files
   <region>.txt: base64 of gzip of [u32 length][JSON {name:[offset,length]}][parts]:
   terrain, cover, roads, buildings, areas, points, meta. Coordinates are metres from the
   middle of the region (meta.o, in tiles of 256 m); x = east, z = south.
+  europe.jpg, europe.json: the whole of Europe for the big map only (roads that are not
+  open yet are grey there). Land, lakes, borders and roads: Natural Earth, public domain.

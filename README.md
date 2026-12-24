@@ -24,6 +24,7 @@ A free 3D driving game for the browser. Central Baku has its real streets; from 
 - **Land cover:** © ESA WorldCover project, contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium, CC BY 4.0. Changed: resampled.
 - **Heights of Baku:** produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
 - **Heights of the country roads:** [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles): SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 courtesy of NOAA; Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers. Changed: scaled.
+- **Big map of all Europe** (`reg/europe.*`): land, lakes, borders and roads from [Natural Earth](https://www.naturalearthdata.com), public domain; heights from the same Terrain Tiles. Grey roads there can not be driven yet.
 - **Surfaces and sky** (`tex/`, `lmtex/`): [ambientCG](https://ambientcg.com), CC0 1.0.
 - **Font** (`fonts/`): Saira Condensed, SIL Open Font License 1.1 (`fonts/OFL.txt`).
 - **3D engine** (`vendor/`): three.js r180, MIT (`vendor/three-LICENSE.txt`). **Rust library in `worker.js`:** libm, MIT (`vendor/rust-libm-LICENSE.txt`).
