@@ -7,14 +7,15 @@ A free 3D driving game for the browser. Central Baku has its real streets; from 
 ## Oynamaq / How to play
 
 - **Telefon:** sol tərəfdə sükan, sağ tərəfdə qaz və əyləc. **Phone:** steer on the left, gas and brake on the right.
-- **Kompüter / Computer:** W A S D və ya oxlar / or the arrow keys.
+- **Kompüter / Computer:** W A S D və ya oxlar / or the arrow keys. F: tam ekran / full screen.
+- **Ana ekran / Home screen:** Android-də Chrome təklif edəndə baş səhifədə **Ana ekrana qoy** düyməsi çıxır, iPhone-da isə Paylaş menyusundan əlavə olunur. Chrome on Android offers a button on the start page; on iPhone use the Share menu.
 - Tikilməli heç nə yoxdur, istənilən sadə veb server kifayətdir. No build step, any plain web server will do: `python3 -m http.server`, then open the address it prints.
 
 ## Files
 
 - `index.html`: the game. `worker.js`: builds the city in the background; its number work is Rust compiled to WebAssembly, packed inside the file, with a JavaScript way back.
 - `landmarks.js`: the sights of Baku. `data/`: map data of central Baku. `reg/`: the roads outside Baku, one file for each region.
-- `tex/`, `lmtex/`: surfaces and sky. `fonts/`, `vendor/`: font, 3D engine and their licences.
+- `app/`: icons and manifest for the home screen. `tex/`, `lmtex/`: surfaces and sky. `fonts/`, `vendor/`: font, 3D engine and their licences.
 
 ## Data and licences
 
