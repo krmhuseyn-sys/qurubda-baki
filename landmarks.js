@@ -1708,3 +1708,5 @@ export const LANDMARKS = [
   L('serr-carxi', 'Bakı seyr çarxı', 'Seyr çarxının hündürlüyü 60 metrdir və 30 kabinəsi var.', 49.837584, 40.354717, 110, 30, [], ferris),
   L('funikulyor', 'Bakı funikulyoru', 'Funikulyor dənizkənarı hissədən yuxarıya, dağüstü tərəfə qalxır.', 49.831154, 40.359530, 70, 270, ['funiU', 'funiL'], funicular),
 ];
+
+export { Kit };

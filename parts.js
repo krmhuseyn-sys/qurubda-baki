@@ -20,4 +20,16 @@ window.PARTS = {
   // radio with five stations: folder radio/
   radio: true,
 
+  // new sea with waves, reflections, boats and gulls
+  sea: true,
+
+  // livelier colours and light
+  light: true,
+
+  // the Elmlər quarter: elmler.js
+  elmler: true,
+
+  // soft shadows in corners (quality High only)
+  corners: true,
+
 };
