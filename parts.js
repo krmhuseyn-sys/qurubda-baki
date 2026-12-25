@@ -26,7 +26,7 @@ window.PARTS = {
   // livelier colours and light
   light: true,
 
-  // the Elmlər quarter: elmler.js
+  // famous places: Elmlər, Heydər Əliyev Centre, stadium, name boards: elmler.js, merkez.js, adlar.js
   elmler: true,
 
   // soft shadows in corners (quality High only)

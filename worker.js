@@ -597,15 +597,19 @@ onmessage = ev => {
 /* ---------- 10w. yards and street trees: what the map leaves empty between the houses. Lawns with kerbs along the blocks, hedges, trees,
    playgrounds, summer houses, flower beds, cars in the yard, and trees on streets that have none on the map. Same answer in every tile that sees a yard. ---------- */
 const hsh = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const GROUND = [   /* kind (1 lawn, 2 slabs, 7 light slabs), outline in the metres of the city map */
+  [1, [[1330, -2070], [1500, -2212], [1660, -2130], [1700, -2050], [1560, -1965], [1480, -1930], [1400, -1985]]], [2, [[1408, -1996], [1470, -2052], [1500, -2020], [1492, -1990], [1530, -1965], [1494, -1938], [1440, -1968]]]
+];
 const YB = new Map();   /* outer walls of the houses of a tile, kept for the neighbours */
 function yardHouses(tx, tz) {
-  const k = tkey(tx, tz); let L = YB.get(k); if (L) return L; L = []; if (tx >= 0 && tz >= 0 && tx < MAP.meta.nx && tz < MAP.meta.nz) for (const b of buildings(tx, tz)) { if (W_.replaced.has(b.hid)) continue; L.push({ p: b.rings[0].slice(), r: b.rings.map(q => q.slice()), h: b.h, fam: b.fam, seed: b.seed }); }
+  const k = tkey(tx, tz); let L = YB.get(k); if (L) return L; L = []; if (tx >= 0 && tz >= 0 && tx < MAP.meta.nx && tz < MAP.meta.nz) for (const b of buildings(tx, tz)) { const gone = W_.replaced.has(b.hid); L.push({ p: b.rings[0].slice(), r: b.rings.map(q => q.slice()), h: gone ? 0 : b.h, fam: b.fam, seed: b.seed }); }
   if (YB.size > 160) YB.clear(); YB.set(k, L); return L;
 }
 function yards(tx, tz, ox, oz, N, px, T, edges, props, col, inside, at, covered) {
   if (K.w) K.views();
   const { type, road, pave } = K, edge = K.edge, wall = K.wall, occ = new Uint8Array(N * N), lawn = new Uint8Array(N * N), H = [], idx = (x, z) => { const i = (x - ox) / px | 0, j = (z - oz) / px | 0; return i < 0 || j < 0 || i >= N || j >= N || x < ox || z < oz ? -1 : j * N + i; };
   for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const b of yardHouses(tx + u, tz + v)) { H.push(b); fillPoly(occ, N, b.r, ox, oz, px, 1); }
+  for (const [t, ring] of GROUND) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of ring) { a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); } if (c < ox || a > ox + T || d < oz || b > oz + T) continue; const M = new Uint8Array(N * N), f = new Float32Array(ring.flat()); fillPoly(M, N, [f], ox, oz, px, 1); for (let k = 0; k < N * N; k++) if (M[k] && (type[k] === 0 || lawn[k]) && road[k] > .5 && pave[k] > .1) { type[k] = t; lawn[k] = 1; } for (let i = 0; i < ring.length; i++) K.seg(2, ...ring[i], ...ring[(i + 1) % ring.length], 0); }
   const free = (k, r, w) => k >= 0 && type[k] === 0 && !occ[k] && road[k] > r && pave[k] > .5 && wall[k] > w;
   /* paint one rectangle of another kind of ground: only where the land is really empty */
   const paint = (cx, cz, dx, dz, hl, hw, t, w) => {

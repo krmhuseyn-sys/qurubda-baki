@@ -181,7 +181,7 @@ aside{display:flex;flex-direction:column;gap:8px;min-height:0;padding:calc(12px 
     <span>Keyfiyyət</span><div class="seg" id="segQ"><button data-v="auto">Avto</button><button data-v="low">Aşağı</button><button data-v="high">Yüksək</button><button data-v="fast">120 FPS</button></div>
     <span class="tonly">Sükan</span><div class="seg tonly" id="segT"><button data-v="touch">Toxunma</button><button data-v="tilt">Telefonu əymək</button></div>
     <div class="tgs"><button class="tg" id="segS">Səs</button><button class="tg" id="segV">Sürət effekti</button><button class="tg" id="segF">FPS göstəricisi</button><button class="tg tonly" id="segA">Avtomatik qaz</button><button class="tg tonly" id="segB">Zərbədə titrəmə</button></div>
-    <div class="tgs" id="segN" aria-label="Yeni görünüş"><button class="tg" id="segN1">Yeni dəniz</button><button class="tg" id="segN2">Canlı rəng və işıq</button><button class="tg" id="segN3">Elmlər məhəlləsi</button><button class="tg" id="segN5">Yaşıl həyətlər</button><button class="tg" id="segN4">Künc kölgələri</button></div>
+    <div class="tgs" id="segN" aria-label="Yeni görünüş"><button class="tg" id="segN1">Yeni dəniz</button><button class="tg" id="segN2">Canlı rəng və işıq</button><button class="tg" id="segN3">Məşhur yerlər</button><button class="tg" id="segN5">Yaşıl həyətlər</button><button class="tg" id="segN4">Künc kölgələri</button></div>
     <output id="tnote" class="tonly"></output>
   </div>
 </section>
@@ -1228,15 +1228,30 @@ function buildSea() {
 }
 
 /* ----- landmarks ----- */
-let LM = [], lmGroups = [], ELM = null;
+let LM = [], lmGroups = [], ELM = null, ADS = [];
+/* boards with the real names on schools, hospitals, universities and theatres: only the nearest ones exist */
+const adOn = new Map(); let adGeo = null;
+function adBoard(a) {
+  const [name, x, z, nx, nz, L, h] = a, sch = /MƏKTƏB|LİSEY|GİMNAZ|SCHOOL|UŞAQ/.test(name), med = /XƏSTƏXANA|KLİNİK|TİBB|SAĞLAMLIQ/.test(name), bg = sch ? '#1f4f8f' : med ? '#f4f6f6' : '#2b2f36', fg = med ? '#a11f2b' : '#ffffff';
+  const w = name.split(' ').filter(Boolean); let ls = [name]; if (name.length > 24 || L < name.length * .55) { let b = 1, bd = 1e9; for (let i = 1; i < w.length; i++) { const d = Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length); if (d < bd) { bd = d; b = i; } } if (w.length > 1) ls = [w.slice(0, b).join(' '), w.slice(b).join(' ')]; }
+  const c = document.createElement('canvas'), px = touchMode ? 34 : 52, g = c.getContext('2d'), f = `800 ${px}px SC,"Arial Narrow",Arial,sans-serif`; g.font = f; g.letterSpacing = '2px'; let m = 0; for (const l of ls) m = Math.max(m, g.measureText(l).width); c.width = Math.ceil(m + px * 1.3); c.height = Math.ceil(px * (1.2 * ls.length + .55)); g.font = f; g.letterSpacing = '2px'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = fg; g.globalAlpha = .55; g.lineWidth = px * .06; g.strokeRect(px * .16, px * .16, c.width - px * .32, c.height - px * .32); g.globalAlpha = 1; g.fillStyle = fg; ls.forEach((l, i) => g.fillText(l, c.width / 2, px * (.92 + 1.2 * i)));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; let H = (sch ? .95 : 1.35) * (ls.length * 1.2 + .55), W = H * c.width / c.height; const M = Math.max(4, L * .8); if (W > M) { H *= M / W; W = M; }
+  const q = new THREE.Mesh(adGeo ||= new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: t, roughness: .45, metalness: .1, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .5 * lmNightK })); q.name = 'sign'; q.scale.set(W, H, .16); q.rotation.y = Math.atan2(nx, nz);
+  let y = -1e9; for (const s of [-.4, 0, .4]) y = Math.max(y, groundH(x - nz * L * s + nx, z + nx * L * s + nz)); q.position.set(x + nx * .3, y + (h > 6 ? 4.35 : 3.1), z + nz * .3); q.receiveShadow = true; scene.add(q); return q;
+}
+function tickAds(px, pz) {
+  const n = touchMode ? 6 : 12, R = tier > 1 ? 230 : 150, near = []; for (const a of ADS) { const d = Math.hypot(a[1] - px, a[2] - pz); if (d < R) near.push([d, a]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(near.length, n);
+  const keep = new Set(near.map(e => e[1])); for (const [a, q] of adOn) if (!keep.has(a) && (Math.hypot(a[1] - px, a[2] - pz) > R + 30 || adOn.size > n)) { scene.remove(q); q.material.map.dispose(); q.material.dispose(); adOn.delete(a); }
+  for (const [, a] of near) if (!adOn.has(a)) { adOn.set(a, adBoard(a)); break; }
+}
 let lmCircles = []; // [x, z, radius]
 const lonLat = (lon, lat) => [(lon - META.lon0) * META.kx, -(lat - META.lat0) * META.kz];
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const DRAPE = { 'qala-divarlari': 1, funikulyor: 1 };
 let lmTex = null;
 async function loadLandmarks() {
-  try { const mod = await import(new URL('landmarks.js', location.href).href); LM = mod.LANDMARKS; if (opt.elm) try { await Promise.all([document.fonts?.load('800 60px SC', 'AŞƏİ')]).catch(() => 0); const e = await import(new URL('elmler.js', location.href).href); LM = LM.concat(e.ELMLER); ELM = e; } catch (e) { console.warn('elmler', e.message); } try { lmTex = await mod.loadTextures(THREE, './lmtex/'); } catch (e) { console.warn('landmark textures', e.message); } } catch (e) { console.warn('landmarks', e.message); LM = []; }
-  const replaced = []; for (const l of LM) { [l.x, l.z] = lonLat(l.lon, l.lat); for (const id of l.replaces) replaced.push(fnv(id)); }
+  try { const mod = await import(new URL('landmarks.js', location.href).href); LM = mod.LANDMARKS; if (opt.elm) try { await Promise.all([document.fonts?.load('800 60px SC', 'AŞƏİ')]).catch(() => 0); const e = await import(new URL('elmler.js', location.href).href); LM = LM.concat(e.ELMLER); ELM = e; const c = await import(new URL('merkez.js', location.href).href); LM = LM.concat(c.MERKEZ); ADS = (await import(new URL('adlar.js', location.href).href)).default; } catch (e) { console.warn('elmler', e.message); } try { lmTex = await mod.loadTextures(THREE, './lmtex/'); } catch (e) { console.warn('landmark textures', e.message); } } catch (e) { console.warn('landmarks', e.message); LM = []; }
+  const replaced = []; for (const l of LM) { [l.x, l.z] = lonLat(l.lon, l.lat); for (const id of l.replaces) replaced.push(typeof id === 'number' ? id : fnv(id)); }
   return replaced;
 }
 /* the city wall follows the slope: an offset added after the model's own shader work on local positions */
@@ -1254,23 +1269,23 @@ function buildLM(l, quality) {
   const y0 = Math.max(0, groundH(l.x, l.z)); let g;
   try { g = l.build(THREE, quality, { textures: lmTex || undefined, ground: (x, z) => groundH(l.x + x, l.z + z) - y0 }); } catch (e) { console.warn('landmark', l.id, e.message); return null; }
   g.position.set(l.x, y0, l.z); g.updateMatrixWorld(true); if (l.id === 'qala-divarlari') drapeGroup(g, l, y0);
-  g.traverse(o => { if (['flag', 'wheel', 'cabins'].includes(o.name)) o.userData.dyn = 1; if (o.isMesh) { o.castShadow = quality === 'high' && l.id !== 'funikulyor' && !/^(sign|fall|pool|tulips|lamp)$/.test(o.name); o.receiveShadow = true; } });
+  g.traverse(o => { if (['flag', 'wheel', 'cabins'].includes(o.name)) o.userData.dyn = 1; if (o.isMesh) { o.castShadow = quality === 'high' && l.id !== 'funikulyor' && !/^(sign|fall|pool|tulips|lamp|glass)$/.test(o.name); o.receiveShadow = true; } });
   g.userData.setNight?.(lmNightK); scene.add(g); return g;
 }
 /* light builds of everything at once; the detailed one is made when the player comes within reach, one at a time */
 function buildLandmarks() {
-  for (const l of LM) { const g = buildLM(l, 'low'); if (!g) continue; l.y = g.position.y; lmGroups.push({ l, far1: touchMode && ELM && ELM.ELMLER.includes(l) ? 280 : 420, low: g, high: null, box: new THREE.Box3().setFromObject(g) }); }
+  for (const l of LM) { const g = buildLM(l, 'low'); if (!g) continue; l.y = g.position.y; lmGroups.push({ l, far1: touchMode && ELM && l.elm ? 280 : 420, low: g, high: null, box: new THREE.Box3().setFromObject(g) }); }
   for (const [id, r] of [['bayraq-meydani', 24], ['serr-carxi', 13]]) { const l = LM.find(q => q.id === id); if (l) lmCircles.push(l.x, l.z, r); }
   if (ELM) for (const l of ELM.ELMLER) for (const c of ELM.solids(l)) lmCircles.push(...c);
 }
-function setLandmarkNight(k) { lmNightK = k; for (const e of lmGroups) { e.low.userData.setNight?.(k); e.high?.userData.setNight?.(k); } }
+function setLandmarkNight(k) { lmNightK = k; for (const q of adOn.values()) q.material.emissiveIntensity = .5 * k; for (const e of lmGroups) { e.low.userData.setNight?.(k); e.high?.userData.setNight?.(k); } }
 let lmTick = 0;
 function tickLandmarks(t, px, pz) {
   let built = false;
-  for (let i = 0; i < lmGroups.length; i++) { const e = lmGroups[i], l = e.l, d = Math.hypot(l.x - px, l.z - pz), far = l.id === 'alov-qulleleri' || l.id === 'tv-qullesi' || l.id === 'bayraq-meydani' || l.id === 'serr-carxi' && d < 3200;
+  for (let i = 0; i < lmGroups.length; i++) { const e = lmGroups[i], l = e.l, d = Math.hypot(l.x - px, l.z - pz), far = l.id === 'alov-qulleleri' || l.id === 'tv-qullesi' || l.id === 'bayraq-meydani' || l.id === 'serr-carxi' && d < 3200 || l.far;
     if (tier > 0 && !e.high && d < (e.far1 || 420) && !built) { e.high = buildLM(l, 'high'); built = true; }
     const near = tier > 0 && e.high && d < (e.far1 || 420) + (e.high.visible ? 10 : -20), show = d < 1700 || far;
-    if (e.high) e.high.visible = near && show; e.low.visible = !near && show; const g = near ? e.high : e.low; if (show && (d < 300 || (lmTick + i) % 4 === 0)) g.userData.update?.(t, px - l.x, pz - l.z); } lmTick++;
+    if (e.high) e.high.visible = near && show; e.low.visible = !near && show; const g = near ? e.high : e.low; if (show && (d < 300 || (lmTick + i) % 4 === 0)) g.userData.update?.(t, px - l.x, pz - l.z); } if (ADS.length && lmTick % 12 === 0) tickAds(px, pz); lmTick++;
 }
 /* ---------- 4b. grass: patches of blades on a 3.2 m grid round the car, coloured by the ground they stand on ---------- */
 let GRASS = null;
@@ -3331,9 +3346,9 @@ function reelSea() {
   /* light that comes through the thin top of a wave */
   body+=turq*smoothstep(.35,2.3,ht)*(.22+.85*back*low)*(1.-smoothstep(120.,700.,L))*(1.-uNightK);
   float foam=0., sd=999.; if(uAz>.5) sd=texture2D(uShore,(p-uOrg.xy)*uOrg.zw).r*255.-128.; else if(uBon>.5) sd=texture2D(uBay,(p-uBo.xy)*uBo.zw).r*510.-10.;
-  if(sd<150.){ float e=sd+b.x*2.2; vec3 sand=lit*vec3(.30,.40,.31); float tq=uAz>.5?.92:.55; body=mix(body,uSeaC*.8+turq*1.05,smoothstep(110.,12.,e)*tq); body=mix(body,sand,smoothstep(12.,1.,e)*(uAz>.5?.75:.3));
+  if(sd<150.){ float e=sd+b.x*(uAz>.5?2.2:.75); vec3 sand=lit*vec3(.30,.40,.31); float tq=uAz>.5?.92:.55; body=mix(body,uSeaC*.8+turq*1.05,smoothstep(110.,12.,e)*tq); body=mix(body,sand,smoothstep(12.,1.,e)*(uAz>.5?.75:.3));
    if(L<260.){ vec2 q=p/5.2+s*1.6; float ca=W(q+uT*.021).z, cb=W(q.yx*1.27-uT*.026).z; float cs=pow(1.-min(abs(ca+cb)*.30,1.),3.); body+=lit*vec3(.30,.36,.28)*cs*smoothstep(40.,4.,e)*(1.-smoothstep(120.,260.,L))*(1.-uNightK)*.9*(1.-f); }
-   if(L<900.){ float nn=.5+.22*c.z*nr+.16*b.z, w=sin(e*.62+uT*1.15+b.z*1.6); foam=smoothstep(4.2,.6,e)*(.35+.65*nn)+smoothstep(.82,.98,w)*smoothstep(22.,5.,e)*smoothstep(.45,.7,nn)*.7*step(.5,uAz); foam*=smoothstep(900.,250.,L); } }
+   if(L<900.){ float nn=.5+.22*c.z*nr+.16*b.z, w=sin(e*.62+uT*1.15+b.z*1.6); foam=(uAz>.5?smoothstep(4.2,.6,e):smoothstep(1.6,-3.,e)*.75)*(.35+.65*nn)+smoothstep(.82,.98,w)*smoothstep(22.,5.,e)*smoothstep(.45,.7,nn)*.7*step(.5,uAz); foam*=smoothstep(900.,250.,L); } }
   foam+=smoothstep(2.4,3.3,ht+.35*c.z*nr)*gust*.22*(1.-smoothstep(200.,900.,L));
   vec3 col=mix(body,refl,f); col=mix(col,(uFogC*.95+uSunC*.06)*(1.-.85*uNightK),clamp(foam,0.,.8));
   /* the road of light under the sun or the moon */
@@ -3621,7 +3636,7 @@ try {
   refill(P.x, P.z); refillB(P.x, P.z); await progress(.99, 'İlk kadr çəkilir'); warm(); draw(.016, 0); await progress(1, 'Hazırdır'); $('load').style.opacity = 0; setTimeout(() => $('load').hidden = true, 650);
 } catch (e) { fatal('Oyunu qurmaq alınmadı: ' + e.message + '. Səhifəni yenilə.'); throw e; }
 if (/hold/.test(location.search)) held = true; last = performance.now(); requestAnimationFrame(frame);
-window.__az = { MD, REG, regSwap, regGo, regGet, regWay, goPlace, azResume, places, Az, goWorld, azExit, azCityGate, azLeave, findRoute, pools: () => Az.pools, get META() { return META; }, get ROADS() { return ROADS; }, get LM() { return LM; }, MV, drawMap, selectPlace, viewSpot, surface, regPoint, EU }; window.__PRP = PRP; window.__VEH = VEH; window.__DET = DET; window.__game = { REEL, shoreD, gLand, GL2, landTex, AU, RD, radioNext, snd, NAT, WX, wxGo, wxTick,  SEL, setSel, shift, probe, setTime: t => setOpt("time", t), placeAt, inHouse, bodyFree, gripAt, steerLock, DMG, WRECK, hitCar, dentHero, hitOn, crush, repairHero, SH, wreck: () => wrecked, FLEET, setCar, pickCar, stepCar, openCars, closeCars, CAR: () => CAR, makePace, parkedN: () => nParked, lite: v => setLite(v), forceRatio: k => { dprK = k; resize(); }, pose: () => poseLife(), G, P, hooks, cars, peds, R, THREE, Cam, Free, inp, scene, camera, opt, tch, Tiles, Nav, LM: () => LM, META, ROADS, info, found: () => found, hold: v => held = v !== false,
+window.__az = { MD, REG, regSwap, regGo, regGet, regWay, goPlace, azResume, places, Az, goWorld, azExit, azCityGate, azLeave, findRoute, pools: () => Az.pools, get META() { return META; }, get ROADS() { return ROADS; }, get LM() { return LM; }, MV, drawMap, selectPlace, viewSpot, surface, regPoint, EU }; window.__PRP = PRP; window.__VEH = VEH; window.__DET = DET; window.__game = { REEL, shoreD, gLand, GL2, landTex, AU, RD, radioNext, snd, NAT, WX, wxGo, wxTick,  SEL, setSel, shift, probe, setTime: t => setOpt("time", t), placeAt, inHouse, bodyFree, gripAt, steerLock, DMG, WRECK, hitCar, dentHero, hitOn, crush, repairHero, SH, wreck: () => wrecked, FLEET, setCar, pickCar, stepCar, openCars, closeCars, CAR: () => CAR, makePace, parkedN: () => nParked, lite: v => setLite(v), forceRatio: k => { dprK = k; resize(); }, pose: () => poseLife(), G, P, hooks, cars, peds, R, THREE, Cam, Free, inp, scene, camera, opt, tch, Tiles, Nav, LM: () => LM, lmGroups: () => lmGroups, ads: () => adOn, META, ROADS, info, found: () => found, hold: v => held = v !== false,
   step(sec, d = 1 / 60, dr = false) { for (let i = 0; i < sec / d; i++) { const x = advance(d); if (dr) draw(d, x); else { stream(P.x, P.z, Math.sin(P.yaw), Math.cos(P.yaw), d); poseCar(1, x); tickLandmarks(gU.uT.value, P.x, P.z); updateCam(d, 1); wxTick(d); reelTick(d); landTick(); if (G.mode === 'play') hud.update(d); } } },
   draw: () => draw(1 / 60, 1 / 60), idle: () => !pending.size && !ready.length, flush() { stream(P.x, P.z, Math.sin(P.yaw), Math.cos(P.yaw), .3, true); }, startDrive, startTour, setOpt, travel: id => travel(LM.find(l => l.id === id)), placeAt, resetToRoad, setGoal, nearestRoad, groundH, surface, collide, probe, refill: () => { refill(P.x, P.z); refillB(P.x, P.z); }, openMap, closeMap, startPhoto, endPhoto,
   shot(cam) { poseCar(1, 0); poseLife(); if (cam) { camera.position.set(cam[0], cam[1], cam[2]); _v2.set(cam[3], cam[4], cam[5]); camera.lookAt(_v2); camera.fov = cam[6] || 55; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); } tickLandmarks(gU.uT.value, camera.position.x, camera.position.z); renderFrame(); return info; },
