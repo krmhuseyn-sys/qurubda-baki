@@ -6,7 +6,7 @@ window.PARTS = {
   fps: true,
 
   // scanned trees, bushes, rocks and grass: folder nat/
-  nature: false,
+  nature: true,
 
   // ground from photographs beside the country roads: folder ground/
   ground: false,
