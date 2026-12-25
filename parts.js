@@ -12,7 +12,7 @@ window.PARTS = {
   ground: true,
 
   // changing weather and photographed skies: folder sky/
-  weather: false,
+  weather: true,
 
   // recorded surroundings and new engine sounds: folder snd/
   sounds: false,
