@@ -8,7 +8,7 @@ const STONE = 0xd2c6ae, STONE2 = 0xdcd1ba, TRIM = 0xe8dfcc, DARK = 0xada18b, GLA
 let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 /* one site: u runs along the cross streets (east), v along the avenue (south); 0,0 is the site's own middle */
 export class Site {
-  constructor(T, q, o, flood, cu, cv, th = TH) { this.th = th; this.C = Math.cos(th); this.S = Math.sin(th); const tx = o.textures; this.k = new Kit(T, q, flood, tx ? { ...o, textures: { ...tx, ashlar: tx.plaster } } : o); this.T = T; this.lo = this.k.lo; this.cu = cu; this.cv = cv; this.g = o.ground || (() => 0); this.k.weather = .4; }
+  constructor(T, q, o, flood, cu, cv, th = TH) { this.th = th; this.C = Math.cos(th); this.S = Math.sin(th); const tx = o.textures; this.k = new Kit(T, q, flood, tx ? { ...o, textures: { ...tx, ashlar: tx.plaster } } : o); this.T = T; this.lo = this.k.lo; if (this.lo) { const k = this.k, b = k.bk.bind(k); k.bk = n => b(n === 'stone' || n === 'metal' ? 'plain' : n); } /* seen from afar: fewer draw calls */ this.cu = cu; this.cv = cv; this.g = o.ground || (() => 0); this.k.weather = .4; }
   W(u, v) { u -= this.cu; v -= this.cv; return [u * this.C + v * this.S, -u * this.S + v * this.C]; }
   h(u, v) { const p = this.W(u, v); return this.g(p[0], p[1]); }
   wall(u0, v0, u1, v1, nu, nv) { return this.k.facade(this.W(u0, v0), this.W(u1, v1), [nu * this.C + nv * this.S, -nu * this.S + nv * this.C]); }

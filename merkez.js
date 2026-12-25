@@ -5,7 +5,7 @@ const KX = 84802.77058875536, KZ = 111040, PI = Math.PI, TAU = PI * 2, WHITE = 0
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 /* a smooth line through given points at given places t: [[t, a, b, ...], ...] */
 const spline = L => t => { let i = 0; while (i < L.length - 2 && L[i + 1][0] < t) i++; const p1 = L[i], p2 = L[i + 1], p0 = L[Math.max(0, i - 1)], p3 = L[Math.min(L.length - 1, i + 2)], h = p2[0] - p1[0], x = clamp((t - p1[0]) / h, 0, 1), r = []; for (let k = 1; k < p1.length; k++) { const m1 = p2[0] - p0[0] ? (p2[k] - p0[k]) / (p2[0] - p0[0]) * h : 0, m2 = p3[0] - p1[0] ? (p3[k] - p1[k]) / (p3[0] - p1[0]) * h : 0, x2 = x * x, x3 = x2 * x; r.push((2 * x3 - 3 * x2 + 1) * p1[k] + (x3 - 2 * x2 + x) * m1 + (3 * x2 - 2 * x3) * p2[k] + (x3 - x2) * m2); } return r; };
-class City extends Site {
+export class City extends Site {
   constructor(T, q, o, flood, th = 0) { super(T, q, o, flood, 0, 0, th); this.X = new Map(); }
   /* free surfaces with a material of their own; fn(i, j) gives a point, uv in metres */
   surf(mat, nu, nv, fn, uv, name = 'surf') { const T = this.T, P = [], U = [], I = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { P.push(...fn(i / nu, j / nv)); U.push(...uv(i / nu, j / nv)); } for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + 1, c = a + nv + 1, d = c + 1; I.push(a, c, b, b, c, d); }
