@@ -144,6 +144,6 @@ export const BULVAR = [
   O_('pbulvar', 'park-bulvar', 'Park Bulvar', 'Bulvarda, dənizin yanındadır.', 0, 100, mall),
   L('parasut', 'Paraşüt qülləsi', 'Bulvarın köhnə qülləsidir, 1936-cı ildə qurulub.', -494, 1007, 0, 50, [], para, { circ: [[0, 0, 7]] }),
   L('venesiya', 'Kiçik Venesiya', 'Bulvardakı kanallar 1960-cı ildə çəkilib.', -1200, 1790, 90, 60, [], venice),
-  L('ebedi-mesel', 'Şəhidlər Xiyabanı', 'Əbədi məşəl xiyabanın sonunda, körfəzin üstündədir.', -1728.5, 2432, 320, 45, [2907580584], flame, { circ: [[0, 0, 5]] }),
+  L('ebedi-mesel', 'Şəhidlər Xiyabanı', 'Əbədi məşəl xiyabanın sonunda, körfəzin üstündədir.', -1728.5, 2432, 320, 45, [2907580584], flame, { circ: [[0, 0, 5]], spot: [-1962, 2150], reach: 420, far: 1 }),
   ...[['nizami-heykeli', 'Nizami Gəncəvi heykəli', -1254, 887, 6, { a: .3, turban: 1, ph: 9, pw: 2.6 }], ['nesimi-heykeli', 'Nəsimi heykəli', -670, 412, 4.6, { a: .3, turban: 1, ph: 5 }], ['sabir-heykeli', 'Sabir heykəli', -1321, 981, 4, { a: 2.8, ph: 3.4, st: 0x9a8f84 }], ['natavan-heykeli', 'Natəvan heykəli', -1082, 919, 4, { a: -.3, ph: 3 }], ['azad-qadin', 'Azad Qadın heykəli', -1585, -150, 4.6, { a: 1.2, up: 1, ph: 5.4, st: 0x77706b }], ['cabbarli-heykeli', 'Cəfər Cabbarlı heykəli', -176, -200, 4.6, { a: 2.6, ph: 5, st: 0x9a8f84 }]].map(([id, name, x, z, h, o]) => L(id, name, '', x, z, 0, 22, [], statue(id, h, o), { near: 420, circ: [[0, 0, h * .5]] })),
 ];
