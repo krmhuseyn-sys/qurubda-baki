@@ -4211,6 +4211,33 @@ for (const k of SHOPKEY) LOOKS.splice(LOOKS.length - 2, 0, { id: k, n: SHOP[k][0
 /* the paints: the ordinary ones are free, the special ones come from the tickets */
 LOOKS.unshift({ id: 'paint', n: 'Rəng', list: () => PAINTS.map(([n, c], i) => { const k = i >= PBASE ? SPKEY[i - PBASE] : '', has = !k || owns('r:' + k), on = paintOf() === i; return { n, sub: k ? has ? 'Biletin hədiyyəsi' : 'Biletdən gəlir' : 'Adi rəng', em: on ? 'Seçilib' : has ? 'Rənglə' : lvStep('r:' + k), no: !has, on, sw: k ? lvSw(k) : c, go: () => { if (CAR.v) { opt.cpaint[CAR.id] = i; store.set('cpaint', opt.cpaint); } else { opt.paint = i; store.set('paint', i); } setPaint(); } }; }) });
 Object.assign(window.__lv, { SHOP, SHOPKEY, hasLook });
+/* ---------- 9t. turn signals of the own car: left, right, both. SIG.k: 0 off, 1 left, 2 right, 3 hazard lights. lit = lamps burn at this moment.
+   Keys Z, X, H; three buttons on every screen. A signal goes out by itself after the bend; the autopilot signals before the bends of its route. ---------- */
+const SIG = { k: 0, t0: 0, lit: false, turned: 0, yaw: 0, self: false, was: false };
+document.head.insertAdjacentHTML('beforeend', `<style>
+#sig{position:fixed;z-index:4;display:flex;gap:6px;right:calc(252px + var(--sr));bottom:calc(128px + var(--sb));touch-action:none} #sig[hidden]{display:none} #sig button{width:46px;height:44px;padding:0;border-radius:10px;background:rgba(10,14,20,.5);display:grid;place-items:center;color:rgba(251,247,241,.82);touch-action:none} #sig svg{width:26px;height:26px;display:block;pointer-events:none} #sig button.on{color:#1d5c36;background:rgba(10,14,20,.72)} #sig button.lit{color:#3dff86;filter:drop-shadow(0 0 6px rgba(61,255,134,.75))} #sigH.on{color:#7a1d12} #sigH.lit{color:#ff4a2e;filter:drop-shadow(0 0 6px rgba(255,74,46,.75))}
+.touching #sig{right:auto;left:calc(28px + var(--sl));bottom:calc(104px + var(--sb))} .touching #sig button{width:48px;height:44px;border-radius:12px} .touching #pad:not([hidden])~#sig{bottom:calc(162px + var(--sb))}
+@media (max-height:460px) and (orientation:landscape){.touching #sig{left:calc(22px + var(--sl));bottom:calc(92px + var(--sb))} .touching #sig button{width:52px;height:42px} .touching #pad:not([hidden])~#sig{bottom:calc(146px + var(--sb))}}
+@media (max-height:352px) and (orientation:landscape){.touching #sig{left:calc(74px + var(--sl))} .touching #pad:not([hidden])~#sig{left:calc(204px + var(--sl));bottom:calc(92px + var(--sb))}}
+@media (orientation:portrait){.touching #pad:not([hidden])~#sig{gap:4px} .touching #pad:not([hidden])~#sig button{width:42px}}
+</style>`);
+$('pad').insertAdjacentHTML('afterend', `<div id="sig" role="group" aria-label="Dönmə işıqları" hidden><button id="sigL" aria-label="Sol dönmə işığı" title="Sola (Z)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 3v5h11v8H11v5L1.5 12z"/></svg></button><button id="sigH" aria-label="Qoşa dönmə işığı" title="Hər ikisi (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M12 2.8L22.5 21h-21z"/><path d="M12 9.2L17 18H7z"/></svg></button><button id="sigR" aria-label="Sağ dönmə işığı" title="Sağa (X)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 3v5H2v8h11v5l9.5-9z"/></svg></button></div>`);
+function setSig(k, self) { SIG.k = SIG.k === k && !self ? 0 : k; SIG.t0 = G.t; SIG.turned = 0; SIG.yaw = P.yaw; SIG.self = !!self; sigUI(); if (!self) snd.click(); }
+function sigUI() { for (const [id, a, b] of [['sigL', 1, 3], ['sigR', 2, 3], ['sigH', 3, 3]]) { const on = SIG.k === a || SIG.k === b; $(id).classList.toggle('on', on); $(id).classList.toggle('lit', on && SIG.lit); $(id).setAttribute('aria-pressed', SIG.k === a); } }
+for (const [id, k] of [['sigL', 1], ['sigR', 2], ['sigH', 3]]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setSig(k); }); b.addEventListener('keydown', e => { if (e.key === 'Enter') setSig(k); }); }
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.repeat || G.mode !== 'play') return; const k = { KeyZ: 1, KeyX: 2, KeyH: 3 }[e.code]; if (k) setSig(k); });
+{ const f = setMode; setMode = function (m) { f(m); $('sig').hidden = m !== 'play'; }; }
+{ const f = setCar; setCar = function (id) { f(id); const g = FINE.get(Hero.key); uBk.value.z = g && g.u.ambR ? 1 : 0; uBk.value.w = CAR.d.W * .29; }; }
+hooks.on('tick', dt => {
+  /* the autopilot tells where it is going */
+  if (Nav.auto && Nav.turn && SIG.k !== 3) { const m = /^(Sola|Sağa) dön: (\d+)/.exec(Nav.turn), want = m && +m[2] <= 60 ? m[1] === 'Sola' ? 1 : 2 : 0; if (want && SIG.k !== want) setSig(want, true); }
+  if (SIG.k === 1 || SIG.k === 2) { const d = wrapA(P.yaw - SIG.yaw) * (SIG.k === 1 ? 1 : -1); SIG.yaw = P.yaw; SIG.turned = Math.max(0, SIG.turned + d); if (SIG.turned > .55 && Math.abs(P.steer) < .06 && Math.abs(inp.x) < .15 || SIG.self && !Nav.auto && SIG.turned < .05 && G.t - SIG.t0 > 3) { SIG.k = 0; SIG.self = false; sigUI(); } }
+  const lit = SIG.k > 0 && (G.t - SIG.t0) % .74 < .38; if (lit !== SIG.lit) { SIG.lit = lit; sigUI(); if (SIG.k || !lit) { snd.burst(lit ? 3600 : 2300, lit ? 1900 : 1200, .028, .16, 'bandpass', 2.5); snd.tone(lit ? 1250 : 820, lit ? 900 : 600, .022, .05, 'square'); } }
+  const v = lit ? 1 : -1; uBk.value.x = SIG.k & 1 ? v : 0; uBk.value.y = SIG.k & 2 ? v : 0;
+});
+/* the glow round the lamps, only on the side that signals */
+{ const f = poseLife; poseLife = function () { if (SIG.lit && VEH.haz) { const h = CAR.d, s = SIG.k; if (s === 3) VEH.haz.set(VIEW.x, VIEW.y, VIEW.z, VIEW.yaw, h.W, h.ty * .96, h.L); else { const e = (s === 1 ? 1 : -1) * h.W * .5; VEH.haz.set(VIEW.x + Math.cos(VIEW.yaw) * e, VIEW.y, VIEW.z - Math.sin(VIEW.yaw) * e, VIEW.yaw, .001, h.ty * .96, h.L); } } f(); }; }
+window.__sig = { SIG, setSig };
 /* ----- interface ----- */
 const G = { mode: 'load', t: 0, edgeT: -9, back: 'menu', loading: false, msgT: 0 };
 const hud = { mt: 0, ct: 0, last: {}, set(k, v) { if (this.last[k] !== v) { this.last[k] = v; $(k).textContent = v; } },
