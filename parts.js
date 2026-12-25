@@ -15,7 +15,7 @@ window.PARTS = {
   weather: true,
 
   // recorded surroundings and new engine sounds: folder snd/
-  sounds: false,
+  sounds: true,
 
   // radio with five stations: folder radio/
   radio: false,
