@@ -32,4 +32,7 @@ window.PARTS = {
   // soft shadows in corners (quality High only)
   corners: true,
 
+  // green yards, street trees, natural roofs and walls
+  yards: true,
+
 };

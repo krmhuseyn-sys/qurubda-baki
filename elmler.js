@@ -4,7 +4,7 @@
 import { Kit } from './landmarks.js';
 const TH = Math.atan2(9, 90), C = Math.cos(TH), S = Math.sin(TH), O = [-3050, 470], KX = 84802.77058875536, KZ = 111040, PI = Math.PI, TAU = PI * 2;
 const world = (u, v) => [O[0] + u * C + v * S, O[1] - u * S + v * C];
-const STONE = 0xcdb98f, STONE2 = 0xd8c69e, TRIM = 0xe6d8b6, DARK = 0xa8966f, GLASS = 0x4b6076, GRAN = 0x6b6460;
+const STONE = 0xd2c6ae, STONE2 = 0xdcd1ba, TRIM = 0xe8dfcc, DARK = 0xada18b, GLASS = 0x4b6076, GRAN = 0x6b6460;
 let rs = 5; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 /* one site: u runs along the cross streets (east), v along the avenue (south); 0,0 is the site's own middle */
 class Site {
@@ -102,8 +102,8 @@ function amea(T, q, o) {
   const PV = 0xb8ad9b; s.pave(38, 90, -8, 14, PV, 'plain', .07); s.pave(114, 146, -5, 11, PV, 'plain', .07); s.pave(99, 105, -72, -9, PV, 'plain', .06); s.pave(99, 105, 15, 81, PV, 'plain', .06); s.ring(102, 3, 10.2, 21, 0xc4b9a6, .08, 48); s.ring(102, 3, 21, 21.7, 0x8f8778, .16, 48);
   const cu = 102, cv = 3, [fx, fz] = s.W(cu, cv), fy = s.h(cu, cv), R = 10.2, seg = lo ? 20 : 44;
   k.revolve('plain', fx, fz, [[R + .7, fy - .6], [R + .7, fy + .28], [R + .35, fy + .32], [R + .35, fy + .72], [R - .25, fy + .72], [R - .25, fy + .1]], seg, 0xddd7cb); s.pool(Array.from({ length: seg }, (_, i) => [fx + Math.cos(i / seg * TAU) * (R - .24), fz + Math.sin(i / seg * TAU) * (R - .24)]), fy + .5);
-  const ty = 0xb08d55, tier = [[4.7, 3.2], [2.9, 5.6], [1.75, 7.5]]; k.revolve('plain', fx, fz, [[2.0, fy], [2.1, fy + .5], [1.5, fy + .9], [1.75, fy + 1.5], [1.35, fy + 2.3], [1.6, fy + 2.7]], lo ? 10 : 18, 0x9a7743);
-  tier.forEach(([r, h], i) => { k.revolve('plain', fx, fz, [[r * .32, fy + h - .75], [r * .75, fy + h - .5], [r, fy + h - .06], [r + .06, fy + h + .08], [r - .15, fy + h + .06], [r * .5, fy + h - .1], [.1, fy + h - .1]], lo ? 12 : 28, ty); const up = tier[i + 1] ? tier[i + 1][1] : 8.6; k.revolve('plain', fx, fz, [[r * .22, fy + h - .1], [r * .16, fy + h + .6], [r * .2, fy + up - .7]], lo ? 8 : 12, 0x9a7743); });
+  const ty = 0xd3c9b8, tier = [[4.7, 3.2], [2.9, 5.6], [1.75, 7.5]]; k.revolve('plain', fx, fz, [[2.0, fy], [2.1, fy + .5], [1.5, fy + .9], [1.75, fy + 1.5], [1.35, fy + 2.3], [1.6, fy + 2.7]], lo ? 10 : 18, 0xc9bfae);
+  tier.forEach(([r, h], i) => { k.revolve('plain', fx, fz, [[r * .32, fy + h - .75], [r * .75, fy + h - .5], [r, fy + h - .06], [r + .06, fy + h + .08], [r - .15, fy + h + .06], [r * .5, fy + h - .1], [.1, fy + h - .1]], lo ? 12 : 28, ty); const up = tier[i + 1] ? tier[i + 1][1] : 8.6; k.revolve('plain', fx, fz, [[r * .22, fy + h - .1], [r * .16, fy + h + .6], [r * .2, fy + up - .7]], lo ? 8 : 12, 0xc9bfae); });
   s.fall(fx, fz, 4.75, fy + 3.24, 6.6, fy + .5, 56); s.fall(fx, fz, 2.95, fy + 5.64, 3.9, fy + 3.2, 44); s.fall(fx, fz, 1.8, fy + 7.54, 2.35, fy + 5.6, 34); s.fall(fx, fz, .15, fy + 9.7, 1.2, fy + 7.5, 20); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.box('lamp', fx + Math.cos(a) * (R - .5), fy + .5, fz + Math.sin(a) * (R - .5), .32, .1, .32, 0xffffff); }
   const F = []; rs = 5; bedRing(F, cu, cv, 22.2, 24.4, ['#e8303a', '#ffcf2e', '#f06a9a']); for (const v of [-11, 15.4]) for (const u of [44, 58, 72]) { bed(F, u, u + 9, v, v + 1.6, [TUL[(u / 14 | 0) % 6], TUL[(u / 14 + 2 | 0) % 6]]); } s.tulips(F);
   for (const [u, v] of [[44, -8.6], [58, -8.6], [72, -8.6], [44, 14.6], [58, 14.6], [72, 14.6], [102, -28], [102, -48], [102, 34], [102, 54], [124, -6], [138, -6], [124, 12], [138, 12]]) s.lamp(u, v); for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * TAU; s.bench(cu + Math.cos(a) * 19.6, cv + Math.sin(a) * 19.6, PI / 2 - a + PI); }

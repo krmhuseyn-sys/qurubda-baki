@@ -55,14 +55,14 @@ const WIN = { 0: [.27, .73, .15, .84, 'arch'], 1: [.26, .74, .03, .80, 'balc'], 
   30: [.23, .77, .17, .84, 'none'], 31: [.28, .72, .16, .80, 'none'], 32: [.27, .73, .03, .86, 'balc'], 33: [.29, .71, .03, .79, 'balc'], 35: [.20, .80, .29, .77, 'none'], 36: [.06, .94, .05, .92, 'sbox'],
   39: [.16, .84, .10, .88, 'none'], 40: [.10, .90, .03, .88, 'mbalc'], 41: [.33, .67, .26, .74, 'none'] };
 const TINTS = [
-  ['#eee3cd', '#e0cba2', '#d5cfc3', '#f0eadf', '#c8b48e', '#e4d2be', '#c2bcae', '#ead8b0'],
-  ['#d8d4c9', '#cbbfaa', '#e4dccd', '#bcbdba', '#d6bfa6', '#b9b0a2', '#d9cfb4', '#b9c3c4'],
-  ['#aeb9be', '#c6ccce', '#8f9ca6', '#c9b79c', '#a3b5ac', '#9fa8ae', '#d2d4d2', '#7f8d99'],
-  ['#f0e2ca', '#e4c8a2', '#d9b894', '#f2ead8', '#ccbba0', '#e9d5ae', '#d5c4ae', '#e0b898'],
-  ['#ead09e', '#dbbd8a', '#ceb184', '#e2c8a0', '#d6bb90', '#e6cfa6', '#c9ab7e', '#dfc292'],
-  ['#f0e7d6', '#e5d3b6', '#dadad6', '#f1dfbe', '#cad2d6', '#e9d9c4', '#d4c2a8', '#f4ecdf'],
-  ['#d0c6b8', '#bab5aa', '#c6ac8c', '#a8aeb0', '#d8cdb8', '#b4a48e', '#c2bdb0', '#9f9a92'],
-  ['#c9d0ba', '#e2c3b2', '#c4cdd2', '#dcc08c', '#efe6d6', '#d8b49a', '#cfc6d0', '#e9dcc0']];   /* painted plaster */
+  ['#f1eadb', '#dfd1b5', '#d5cfc3', '#f0eadf', '#c7baa0', '#e5d9cb', '#c2bcae', '#ebdec3'],
+  ['#d8d4c9', '#cdc5b6', '#e4dccd', '#bcbdba', '#d5c6b5', '#b9b0a2', '#dcd5c2', '#b9c3c4'],
+  ['#aeb9be', '#c6ccce', '#8f9ca6', '#c9bdaa', '#a3b5ac', '#9fa8ae', '#d2d4d2', '#7f8d99'],
+  ['#f2e9d9', '#e2cfb5', '#d6bfa7', '#f2ead8', '#ccc1af', '#e9dbc1', '#d6cabb', '#dbc0aa'],
+  ['#e8d7b5', '#d8c3a1', '#cbb799', '#e0cfb3', '#d4c1a4', '#e5d6ba', '#c5b192', '#dcc9a8'],
+  ['#f0e7d6', '#e6dac6', '#dadad6', '#f2e6cf', '#cad2d6', '#ebe0d2', '#d4c8b7', '#f4ecdf'],
+  ['#d0c6b8', '#bab5aa', '#c4b29c', '#a8aeb0', '#dad3c5', '#b4a99a', '#c2bdb0', '#9f9a92'],
+  ['#c9d0ba', '#e0cbbf', '#c4cdd2', '#d9c6a3', '#efe6d6', '#d4bcaa', '#cfc6d0', '#ebe2cf']];   /* painted plaster */
 /* ---------- the number work of the tile worker, twice: in Rust (seher.wasm, packed below as text) and here in JavaScript.
    Both give the same bytes. JavaScript runs where the page may not start WebAssembly, or with ?js in the worker's settings. ---------- */
 const SEGMAX = 4096;
@@ -287,6 +287,7 @@ function buildTile(tx, tz, res) {
       for (let d = -w / 2 + .7; d <= w / 2 - .6; d += 1.05) { const cx = x + rx * d, cz = z + rz * d; strip(cx - fx * 1.6, cz - fz * 1.6, cx + fx * 1.6, cz + fz * 1.6, .52, white, .036); }
       continue;
     }
+    if (t !== 12 && !M.az && sample(type, x, z) === 3 && sample(road, x, z) > .05 && sample(pave, x, z) > .05) continue;
     props.push(t, x, groundH(x, z), z, ang, ex);
   }
 
@@ -384,6 +385,7 @@ function buildTile(tx, tz, res) {
   const az = M.az ? azProps(tx, tz, ox, oz, N, px, T, edges, sample, road, pave, type, flat, bars, props, at) : null;
   /* ----- ground grid and data texture ----- */
   for (let i = 0; i < col.length; i += 4) K.seg(3, col[i], col[i + 1], col[i + 2], col[i + 3], 0); K.run(3); if (K.w) K.w.house_walls();   /* distance to the nearest wall, for the soft shade at its foot */
+  if (!M.az && W_.yard) yards(tx, tz, ox, oz, N, px, T, edges, props, col, inside, at, covered);
   const { tex, edge: edgeB, land } = K.pack(); hasLand = land;
   let ground = null;
   if (hasLand) {
@@ -589,9 +591,61 @@ onmessage = ev => {
   const m = ev.data;
   if (m.type === 'init') { init(m); postMessage({ type: 'ready', rust: !!K.w }); return; }
   if (m.type === 'region') { azRegion(m.text).then(r => postMessage(r, r.tr), e => postMessage({ type: 'fail', message: String(e && e.message || e) })); return; }
-  const job = () => m.type === 'far' ? buildFar() : buildTile(m.tx, m.tz, m.res); let r; try { r = job(); } catch (e) { if (!K.w) throw e; console.error('rust', e.message); K.off(); r = job(); } r.type = m.type; r.key = m.key; r.gen = m.gen;
+  W_.yard = m.yard; const job = () => m.type === 'far' ? buildFar() : buildTile(m.tx, m.tz, m.res); let r; try { r = job(); } catch (e) { if (!K.w) throw e; console.error('rust', e.message); K.off(); r = job(); } r.type = m.type; r.key = m.key; r.gen = m.gen;
   const tr = [], walk = o => { if (ArrayBuffer.isView(o)) tr.push(o.buffer); else if (o && typeof o === 'object') for (const k in o) walk(o[k]); }; walk(r); postMessage(r, tr);
 };
+/* ---------- 10w. yards and street trees: what the map leaves empty between the houses. Lawns with kerbs along the blocks, hedges, trees,
+   playgrounds, summer houses, flower beds, cars in the yard, and trees on streets that have none on the map. Same answer in every tile that sees a yard. ---------- */
+const hsh = (a, b, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const YB = new Map();   /* outer walls of the houses of a tile, kept for the neighbours */
+function yardHouses(tx, tz) {
+  const k = tkey(tx, tz); let L = YB.get(k); if (L) return L; L = []; if (tx >= 0 && tz >= 0 && tx < MAP.meta.nx && tz < MAP.meta.nz) for (const b of buildings(tx, tz)) { if (W_.replaced.has(b.hid)) continue; L.push({ p: b.rings[0].slice(), r: b.rings.map(q => q.slice()), h: b.h, fam: b.fam, seed: b.seed }); }
+  if (YB.size > 160) YB.clear(); YB.set(k, L); return L;
+}
+function yards(tx, tz, ox, oz, N, px, T, edges, props, col, inside, at, covered) {
+  if (K.w) K.views();
+  const { type, road, pave } = K, edge = K.edge, wall = K.wall, occ = new Uint8Array(N * N), lawn = new Uint8Array(N * N), H = [], idx = (x, z) => { const i = (x - ox) / px | 0, j = (z - oz) / px | 0; return i < 0 || j < 0 || i >= N || j >= N || x < ox || z < oz ? -1 : j * N + i; };
+  for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) for (const b of yardHouses(tx + u, tz + v)) { H.push(b); fillPoly(occ, N, b.r, ox, oz, px, 1); }
+  const free = (k, r, w) => k >= 0 && type[k] === 0 && !occ[k] && road[k] > r && pave[k] > .5 && wall[k] > w;
+  /* paint one rectangle of another kind of ground: only where the land is really empty */
+  const paint = (cx, cz, dx, dz, hl, hw, t, w) => {
+    const r = Math.hypot(hl, hw), i0 = Math.max(0, Math.floor((cx - r - ox) / px)), i1 = Math.min(N - 1, Math.ceil((cx + r - ox) / px)), j0 = Math.max(0, Math.floor((cz - r - oz) / px)), j1 = Math.min(N - 1, Math.ceil((cz + r - oz) / px)); let n = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + (i + .5) * px - cx, z = oz + (j + .5) * px - cz; if (Math.abs(x * dx + z * dz) > hl || Math.abs(z * dx - x * dz) > hw) continue; const k = j * N + i; if (free(k, 1.1, w)) { type[k] = t; lawn[k] = 1; n++; } }
+    if (n) { const P = (a, b) => [cx + dx * hl * a - dz * hw * b, cz + dz * hl * a + dx * hw * b], c = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)]; for (let q = 0; q < 4; q++) K.seg(2, ...c[q], ...c[(q + 1) % 4], 0); } return n * px * px; };
+  const put = (t, x, z, a, ex, want = 1) => { if (!inside(x, z)) return false; const k = idx(x, z); if (k < 0 || (want >= 0 && type[k] !== want) || occ[k]) return false; props.push(t, x, groundH(x, z), z, a, ex); return true; };
+  /* a strip of garden along every long wall of the blocks, cut by paths to the doors */
+  for (const b of H) {
+    if (b.h < 8 || b.fam === 4 || b.fam === 6) continue; const p = b.p, n = p.length; let ar = 0; for (let i = 0; i < n; i += 2) { const k = (i + 2) % n; ar += p[i] * p[k + 1] - p[k] * p[i + 1]; } if (Math.abs(ar) < 260) continue; const sg = ar > 0 ? 1 : -1, tree = [3, 3, 2, 3, 4, 3, 2, 3][b.seed & 7];
+    for (let i = 0; i < n; i += 2) { const k = (i + 2) % n, ax = p[i], az = p[i + 1], ex = p[k] - ax, ez = p[k + 1] - az, l = Math.hypot(ex, ez); if (l < 11) continue; const dx = ex / l, dz = ez / l, nx = dz * sg, nz = -dx * sg, h0 = hsh(ax * 10, az * 10, b.seed); if (h0 < .10) continue;
+      const d = 3.6 + h0 * 4.2, nseg = Math.max(1, Math.round(l / 16)), sl = l / nseg;
+      for (let q = 0; q < nseg; q++) { const mid = (q + .5) * sl, hl = sl / 2 - 1.25, off = 3.35 + d / 2, cx = ax + dx * mid + nx * off, cz = az + dz * mid + nz * off; if (cx < ox - 24 || cz < oz - 24 || cx > ox + T + 24 || cz > oz + T + 24) continue; const h1 = hsh(cx * 10, cz * 10, 7);
+        const m = paint(cx, cz, dx, dz, hl, d / 2, 1, 2.7); if (m < 6) continue; const step = 6.2 + h1 * 2.6;
+        for (let s = -hl + 2.2, c = 0; s < hl - 1; s += step, c++) { const j = (hsh(cx * 10, c, 3) - .5) * 1.2; put(hsh(cx * 10, c, 5) < .12 ? 1 : tree, cx + dx * s + nx * (j + .3), cz + dz * s + nz * (j + .3), hsh(c, cz * 10) * 6.28, hsh(cz * 10, c, 9) * 255 | 0); }
+        if (h1 < .55) { for (let s = -hl + 1; s <= hl - .9; s += 1.9) put(32, cx + dx * s + nx * (d / 2 - .55), cz + dz * s + nz * (d / 2 - .55), Math.atan2(-dz, dx), h1 * 255 | 0); } else if (h1 < .8) put(34, cx - nx * (d / 2 - 1), cz - nz * (d / 2 - 1), Math.atan2(-dz, dx), h1 * 1000 & 255); else for (let s = -hl + 1.5; s < hl - 1; s += 3.1) put(5, cx + dx * s - nx * (d / 2 - .9), cz + dz * s - nz * (d / 2 - .9), h1 * 9 + s, hsh(s * 10, 1) * 255 | 0);
+        if (h1 > .35 && h1 < .7) put(8, cx + nx * (d / 2 + .7) + dx * 2, cz + nz * (d / 2 + .7) + dz * 2, Math.atan2(nx, nz), 0, 0); }
+    } }
+  /* the open middle of the yards, on a 26 m lattice turned to the nearest long wall */
+  const C = 26, cx0 = Math.floor((ox - C) / C), cz0 = Math.floor((oz - C) / C);
+  for (let j = cz0; j * C < oz + T + C; j++) for (let i = cx0; i * C < ox + T + C; i++) {
+    const h = hsh(i, j, 11), x = (i + .5 + (hsh(i, j, 1) - .5) * .3) * C, z = (j + .5 + (hsh(i, j, 2) - .5) * .3) * C; let best = 60, dx = 1, dz = 0, near = 0;
+    for (const b of H) { const p = b.p; if (b.h < 7 || Math.abs(p[0] - x) > 130 || Math.abs(p[1] - z) > 130) continue; for (let q = 0, n = p.length; q < n; q += 2) { const k = (q + 2) % n, ex = p[k] - p[q], ez = p[k + 1] - p[q + 1], l = Math.hypot(ex, ez); if (l < 9) continue; let t = ((x - p[q]) * ex + (z - p[q + 1]) * ez) / (l * l); t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(p[q] + ex * t - x, p[q + 1] + ez * t - z); if (d < 45) near++; if (d < best) { best = d; dx = ex / l; dz = ez / l; } } }
+    if (best > 45 || best < 9) continue; const R = 7.5, P = (a, b) => [x + dx * a - dz * b, z + dz * a + dx * b]; let ok = 0, seen = 0; for (const [a, b] of [[0, 0], [-R, -R], [R, -R], [R, R], [-R, R]]) { const q = P(a, b), k = idx(q[0], q[1]); if (k < 0) continue; seen++; if (free(k, 2, 2) || lawn[k]) ok++; } if (!seen || ok < seen) continue;
+    const ang = Math.atan2(-dz, dx), box = (r, a0, b0) => { const q = [P(a0 - r, b0 - r), P(a0 + r, b0 - r), P(a0 + r, b0 + r), P(a0 - r, b0 + r)]; if (inside(...P(a0, b0))) for (let s = 0; s < 4; s++) col.push(...q[s], ...q[(s + 1) % 4]); };
+    if (h < .34) { paint(x, z, dx, dz, 9.5, 8.5, 1, 2.7); for (let a = -6.5; a <= 6.6; a += 6.5) for (let b = -5.5; b <= 5.6; b += 5.5) if (hsh(i * 7 + a, j * 5 + b, 4) < .72) { const q = P(a + hsh(i, a, b) * 1.6, b); put(hsh(a, b, i + j) < .3 ? 2 : 3, q[0], q[1], h * 40 + a, hsh(i, j, a * 3 + b) * 255 | 0); } for (let a = -8; a <= 8; a += 1.9) for (const b of [-7.9, 7.9]) { const q = P(a, b); put(32, q[0], q[1], ang, h * 700 & 255); } }
+    else if (h < .54) { paint(x, z, dx, dz, 6.6, 5.4, 4, 2.7); const c = P(0, 0); if (put(30, c[0], c[1], ang, h * 990 & 255, 4)) box(1.6, -2.2, 0); for (const [a, b, r] of [[0, 7, Math.PI], [0, -7, 0]]) { const q = P(a, b); put(8, q[0], q[1], ang + r, 0, 0); } for (const [a, b] of [[-9, -7], [9, -7], [9, 7], [-9, 7]]) { const q = P(a, b); put(3, q[0], q[1], a + b, h * 900 & 255, 0); } }
+    else if (h < .68) { paint(x, z, dx, dz, 8.5, 7.5, 1, 2.7); const c = P(0, 0); if (put(33, c[0], c[1], ang, h * 990 & 255)) box(1.7, 0, 0); for (const [a, b] of [[-6, -5], [6, -5], [6, 5], [-6, 5]]) { const q = P(a, b); put(a * b > 0 ? 3 : 2, q[0], q[1], a - b, h * 800 & 255); } for (const [a, b] of [[-3.4, 4.6], [3.4, 4.6], [0, -5]]) { const q = P(a, b); put(34, q[0], q[1], ang, h * 1300 + a * 9 & 255); } }
+    else if (h < .92) { for (const b of [-5.2, 5.2]) for (let a = -8.2; a <= 8.3; a += 2.75) if (hsh(i * 9 + a, j + b, 6) < .62) { const q = P(a, b); if (free(idx(q[0], q[1]), 2, 2.4)) put(20, q[0], q[1], Math.atan2(-dz, dx) + (b > 0 ? 0 : Math.PI), hsh(a, i, j) * 250 | 0, 0); } }
+  }
+  K.run(2);
+  /* borders that were cut by a road or a wall have no outline of their own */
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; if (!lawn[k]) continue; const t = type[k]; for (const q of [i ? k - 1 : -1, i + 1 < N ? k + 1 : -1, j ? k - N : -1, j + 1 < N ? k + N : -1]) if (q >= 0 && type[q] !== t) { if (edge[k] > px * .5) edge[k] = px * .5; if (edge[q] > px * .5) edge[q] = px * .5; } }
+  K.borders();
+  /* trees in the pavement of streets where the map has none */
+  const A = {}, trees = [], posts = []; for (let i = 0; i < props.length; i += 6) if (props[i] <= 4) trees.push(props[i + 1], props[i + 3]); else if (props[i] === 6 || props[i] === 7 || props[i] === 22 || props[i] === 23) posts.push(props[i + 1], props[i + 3], 1.7); else if (props[i] === 9 || props[i] === 11 || props[i] === 10) posts.push(props[i + 1], props[i + 3], 6);
+  const m0 = trees.length; for (const e of edges) { if (e.cls < 2 || e.cls > 7 || e.off || e.len < 40 || !(e.pv >= 1.5) || hsh(e.name >= 0 ? e.name : e.id, 5, 1) < .26) continue; const kind = [3, 3, 3, 2, 3, 1][hsh(e.name >= 0 ? e.name : e.id, 8, 2) * 6 | 0];
+    for (const side of [-1, 1]) for (let s = 13 + hsh(e.id, side) * 4, c = 0; s < e.len - 12; s += 8.8, c++) { if (hsh(e.id, c, side + 2) < .16) continue; at(e, s, A); const off = side * (e.w / 2 + .95), x = A.x - A.dz * off, z = A.z + A.dx * off; if (!inside(x, z)) continue; const k = idx(x, z); if (k < 0 || road[k] < .5 || road[k] > 2.2 || pave[k] > -.2 || occ[k] || wall[k] < 2.2 || covered(x, z, e, A.dx, A.dz)) continue; let bad = false; for (let q = 0; q < m0 && !bad; q += 2) bad = (trees[q] - x) ** 2 + (trees[q + 1] - z) ** 2 < 42; for (let q = 0; q < posts.length && !bad; q += 3) bad = (posts[q] - x) ** 2 + (posts[q + 1] - z) ** 2 < posts[q + 2] ** 2; if (bad) continue;
+      props.push(kind, x, groundH(x, z) + .1, z, hsh(e.id, c) * 6.28, hsh(c, e.id, 4) * 255 | 0, 31, x, groundH(x, z) + .1, z, Math.atan2(-A.dz, A.dx), 0); } }
+}
 /* ---------- the country map in the tile worker: land cover, roadside things, planting ---------- */
 const AZ_ = { cov: null, w: 0, h: 0, ox: 0, oz: 0 };
 const azH = (a, b) => { let t = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) | 0; t = Math.imul(t ^ t >>> 13, 1274126177); return ((t ^ t >>> 16) >>> 0) / 4294967296; };

@@ -250,7 +250,7 @@ class Kit {
         for (let e = 0; e < 2; e++) {
           const [r, y] = prof[i + e], n = nAt(i, e === 1), R = Math.max(prof[i][0], prof[i + 1][0]);
           const p = [cx + ca * r, y, cz + sa * r];
-          this.push(k, p, [ca * n[0], n[1], sa * n[0]], flat ? null : [a * R / 4, Math.abs(dy01(prof, i)) > 0.2 * len ? y / 4 : (s + e * len) / 4], col);
+          this.push(k, p, [ca * n[0], n[1], sa * n[0]], flat ? null : [a * R / 4, Math.abs(dy01(prof, i)) > 0.75 * len ? y / 4 : (s + e * len) / 4], col);
         }
       }
       for (let j = 0; j < steps; j++) {
