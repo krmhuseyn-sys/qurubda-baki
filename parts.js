@@ -9,7 +9,7 @@ window.PARTS = {
   nature: true,
 
   // ground from photographs beside the country roads: folder ground/
-  ground: false,
+  ground: true,
 
   // changing weather and photographed skies: folder sky/
   weather: false,
