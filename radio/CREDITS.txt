@@ -1,0 +1,82 @@
+Songs of the radio. All of them come from OpenGameArt entries that are offered under CC0 1.0 (public domain,
+https://creativecommons.org/publicdomain/zero/1.0/), taken from the CC0 copies at https://github.com/zuujis-cc0 .
+Changed: silence at the start cut, loudness evened out, encoded again. "Eyeless" is also offered under CC BY; CC0 is used here.
+
+Gecə Yolu
+  gece01.mp3  50 Over The Speed Limit, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece02.mp3  Night Life, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece03.mp3  We used To Dance, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece04.mp3  Retro Synths, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece05.mp3  Fires Uptown, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece06.mp3  Retro Soundtrack, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece07.mp3  Day Dreams, HoliznaCC0, https://opengameart.org/content/retro-wave-collection
+  gece08.mp3  We drove all night, HoliznaCC0, https://opengameart.org/content/we-drove-all-night-game-soundtrack
+  gece09.mp3  Side quest to nowhere, HoliznaCC0, https://opengameart.org/content/we-drove-all-night-game-soundtrack
+  gece10.mp3  Eyeless, Never Sleep, https://opengameart.org/content/eyeless-retrowave
+  gece11.mp3  All Night Road, iamoneabe, https://opengameart.org/content/all-night-road
+  gece12.mp3  Streets After Midnight, Tsorthan Grove, https://opengameart.org/content/streets-after-midnight
+  gece13.mp3  Synthwave, G_P, https://opengameart.org/content/synthwave-1
+  gece14.mp3  Calm Ambient 1, cynicmusic, https://opengameart.org/content/calm-ambient-1-synthwave-4k
+  gece15.mp3  Calm Ambient 2, cynicmusic, https://opengameart.org/content/calm-ambient-2-synthwave-15k
+
+Lo-fi Bulvar
+  bulvar01.mp3  City In The Rearview, HoliznaCC0, https://opengameart.org/content/chill-beats-collection
+  bulvar02.mp3  Dream Pop, HoliznaCC0, https://opengameart.org/content/chill-beats-collection
+  bulvar03.mp3  Autumn, HoliznaCC0, https://opengameart.org/content/chill-beats-collection
+  bulvar04.mp3  Families, HoliznaCC0, https://opengameart.org/content/chill-beats-collection
+  bulvar05.mp3  Blue Skies, HoliznaCC0, https://opengameart.org/content/happy-lo-fi-lofi-collection
+  bulvar06.mp3  Clouds, HoliznaCC0, https://opengameart.org/content/happy-lo-fi-lofi-collection
+  bulvar07.mp3  New Shoes, HoliznaCC0, https://opengameart.org/content/happy-lo-fi-lofi-collection
+  bulvar08.mp3  Snow Drift, HoliznaCC0, https://opengameart.org/content/lo-fi-and-chill-collection
+  bulvar09.mp3  Laundry On The Wire, HoliznaCC0, https://opengameart.org/content/lo-fi-and-chill-collection
+  bulvar10.mp3  2 Hour Delay, HoliznaCC0, https://opengameart.org/content/lo-fi-and-chill-collection
+  bulvar11.mp3  Low Under the Stars, pickentcode, https://opengameart.org/content/relaxing-lo-fi-songs
+  bulvar12.mp3  Bartender, TAD, https://opengameart.org/content/lofi-compilation
+  bulvar13.mp3  Rainy Forest, TAD, https://opengameart.org/content/lofi-compilation
+  bulvar14.mp3  Oceanside, TAD, https://opengameart.org/content/lofi-compilation
+  bulvar15.mp3  Soft reset, HoliznaCC0, https://opengameart.org/content/we-drove-all-night-game-soundtrack
+
+Fank 80
+  fank01.mp3  Make Funk, HoliznaCC0, https://opengameart.org/content/funk-collection
+  fank02.mp3  Make Money, HoliznaCC0, https://opengameart.org/content/funk-collection
+  fank03.mp3  Eat, HoliznaCC0, https://opengameart.org/content/funk-collection
+  fank04.mp3  Sleep, HoliznaCC0, https://opengameart.org/content/funk-collection
+  fank05.mp3  Breath, HoliznaCC0, https://opengameart.org/content/funk-collection
+  fank06.mp3  Back In The 80s, HoliznaCC0, https://opengameart.org/content/happy-pop-electronic-collection
+  fank07.mp3  Electrofunk Therapy, Funk Police, https://opengameart.org/content/electrofunk-therapy-hello-80s
+  fank08.mp3  Funky House, Of Far Different Nature, https://opengameart.org/content/funky-house
+  fank09.mp3  Funky House Mix, glitchart, https://opengameart.org/content/funky-house-of-far-different-nature-fupi-congusbongus
+  fank10.mp3  Wednesday Night, Zane Little Music, https://opengameart.org/content/wednesday-night-funk-fusion
+  fank11.mp3  Funky Disco Beats, Fupi, https://opengameart.org/content/funky-disco-beats-to-boogiewoogie-to
+  fank12.mp3  DJ Synth Wave, Pro Sensory, https://opengameart.org/content/dj-synth-wave-funk
+
+Şərq Küləyi
+  serq01.mp3  Arabic Synthwave, agent178, https://opengameart.org/content/arabic-eastern-electronic-synth
+  serq02.mp3  Electronic Tabla, obscure music, https://opengameart.org/content/electronic-indian-tabla-tune
+  serq03.mp3  Desert Mystic, PolygonDan, https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0
+  serq04.mp3  Desert Mystic2, PolygonDan, https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0
+  serq05.mp3  Desert Mystic3, PolygonDan, https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0
+  serq06.mp3  Lost in the desert, Eldritch Grim, https://opengameart.org/content/lost-in-the-desert
+  serq07.mp3  Orient 5, Tozan, https://opengameart.org/content/orient-5
+  serq08.mp3  Peace Valley, Tozan, https://opengameart.org/content/orient-peace-valley
+  serq09.mp3  Oriental Somber, Tozan, https://opengameart.org/content/oriental-somber
+  serq10.mp3  Desert Overworld, KarateStudios, https://opengameart.org/content/desert-overworld
+  serq11.mp3  Desert Travel, DJ CrisP, https://opengameart.org/content/desert-travel-loop
+  serq12.mp3  Desert Village, Tozan, https://opengameart.org/content/telos-desert-village-2
+
+Sürət FM
+  suret01.mp3  Vengeance Electro, Of Far Different Nature, https://opengameart.org/content/vengeance-electro
+  suret02.mp3  Technomania101, Fupi, https://opengameart.org/content/technomania101-2000s-europop-electronic-dance-music
+  suret03.mp3  Warp Drive, vitalezzz, https://opengameart.org/content/warp-drive
+  suret04.mp3  Trance City, MintoDog, https://opengameart.org/content/trance-city
+  suret05.mp3  Trance Adventure, MintoDog, https://opengameart.org/content/trance-adventure
+  suret06.mp3  Electric City 1, Tsorthan Grove, https://opengameart.org/content/electric-city
+  suret07.mp3  Electric City 2, Tsorthan Grove, https://opengameart.org/content/electric-city
+  suret08.mp3  Slampe, Fupi, https://opengameart.org/content/slampe-synthwave-house
+  suret09.mp3  Specular City, vitalezzz, https://opengameart.org/content/specular-city
+  suret10.mp3  Hot Roadway, MintoDog, https://opengameart.org/content/hot-roadway-remake
+  suret11.mp3  Final Level, HoliznaCC0, https://opengameart.org/content/gamer-beats-collection
+  suret12.mp3  Legends, HoliznaCC0, https://opengameart.org/content/gamer-beats-collection
+  suret13.mp3  Hard Mode, HoliznaCC0, https://opengameart.org/content/gamer-beats-collection
+  suret14.mp3  160 BPM, RUOK, https://opengameart.org/content/160bpm-electronic-loop
+  suret15.mp3  Lights at Night, Tsorthan Grove, https://opengameart.org/content/lights-at-night

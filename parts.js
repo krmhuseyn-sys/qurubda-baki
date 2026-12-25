@@ -18,6 +18,6 @@ window.PARTS = {
   sounds: true,
 
   // radio with five stations: folder radio/
-  radio: false,
+  radio: true,
 
 };
