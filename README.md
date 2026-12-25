@@ -1,8 +1,8 @@
 # Qürubda Bakı
 
-Brauzerdə işləyən 3D sürmə oyunu. Bakının mərkəzi real küçələri ilədir, oradan kiçildilmiş yollarla Amsterdama qədər sürmək olur: Azərbaycan, Türkiyə və Qara dəniz sahili, Gürcüstan, Rusiyanın cənubu, Yunanıstan, Albaniya, Monteneqro, Xorvatiya, Sloveniya, İtaliya, Monako, Fransa, İsveçrə, Belçika və Niderland.
+Brauzerdə işləyən 3D sürmə oyunu. Bakının mərkəzi real küçələri ilədir, oradan kiçildilmiş yollarla demək olar bütün Avropanı sürmək olur: Lissabon və Dublindən Moskvaya, Siciliyadan Norveç fyordlarına və Laplandiyaya qədər.
 
-A free 3D driving game for the browser. Central Baku has its real streets; from there scaled-down roads lead as far as Amsterdam, through Azerbaijan, Türkiye and its Black Sea coast, Georgia, southern Russia, Greece, Albania, Montenegro, Croatia, Slovenia, Italy, Monaco, France, Switzerland, Belgium and the Netherlands. Not a navigation tool.
+A free 3D driving game for the browser. Central Baku has its real streets; from there scaled-down roads run through Azerbaijan, Türkiye, Georgia and nearly all of Europe: from Lisbon and Dublin to Moscow, from Sicily to the Norwegian fjords and Lapland. Not a navigation tool.
 
 ## Oynamaq / How to play
 
