@@ -7,7 +7,7 @@ A free 3D driving game for the browser. The whole of Baku has its real streets; 
 ## Oynamaq / How to play
 
 - **Telefon:** sol tərəfdə sükan, sağ tərəfdə qaz və əyləc. **Phone:** steer on the left, gas and brake on the right.
-- **Kompüter / Computer:** W A S D və ya oxlar / or the arrow keys. F: tam ekran / full screen. Z, X, H: dönmə işıqları / turn signals.
+- **Kompüter / Computer:** W A S D və ya oxlar / or the arrow keys. F: tam ekran / full screen. Z, X, H: dönmə işıqları / turn signals. G: maşının kameraları / the car's cameras.
 - **Levellər / Levels:** sürdüyün kilometrlər maşınları və ölkələri açır. Biletlər və hissələr yalnız oyun pulu ilədir, əsl pulla heç nə satılmır. Kilometres that you drive open cars and countries. Tickets and parts cost game money only; nothing is sold for real money.
 - **Ana ekran / Home screen:** Android-də Chrome təklif edəndə baş səhifədə **Ana ekrana qoy** düyməsi çıxır, iPhone-da isə Paylaş menyusundan əlavə olunur. Chrome on Android offers a button on the start page; on iPhone use the Share menu.
 - Tikilməli heç nə yoxdur, istənilən sadə veb server kifayətdir. No build step, any plain web server will do: `python3 -m http.server`, then open the address it prints.
