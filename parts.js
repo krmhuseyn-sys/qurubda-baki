@@ -3,7 +3,7 @@
 window.PARTS = {
 
   // 120 FPS mode (Settings, Quality)
-  fps: false,
+  fps: true,
 
   // scanned trees, bushes, rocks and grass: folder nat/
   nature: false,
