@@ -14,9 +14,9 @@ A free 3D driving game for the browser. Central Baku has its real streets; from 
 ## Files
 
 - `index.html`: the game. `worker.js`: builds the city in the background; its number work is Rust compiled to WebAssembly, packed inside the file, with a JavaScript way back.
-- `parts.js`: switches of the additions (120 FPS mode, nature, ground, weather, sounds, radio, new sea, light, famous places, corner shadows, green yards). Set one to `false` and it is gone, nothing else has to change. / Əlavələrin açarı: birini `false` et, o hissə oyundan çıxır.
+- `parts.js`: switches of the additions (120 FPS mode, nature, ground, weather, sounds, radio, new sea, light, famous places, corner shadows, green yards, street life). Set one to `false` and it is gone, nothing else has to change. / Əlavələrin açarı: birini `false` et, o hissə oyundan çıxır.
 - `nat/`, `ground/`, `sky/`, `snd/`, `radio/`: the files of these additions, each with its `CREDITS.txt`.
-- `landmarks.js`: the sights of Baku. `elmler.js`, `merkez.js`, `bulvar.js`: more places (Elmlər, Heydər Əliyev Centre, station, stadium, Fountains Square, theatres, boulevard and others). `adlar.js`: names of public buildings for their boards. Positions, names and outlines from the map data below, no emblem or logo is drawn. `data/`: map data of central Baku. `reg/`: the roads outside Baku, one file for each region.
+- `landmarks.js`: the sights of Baku. `elmler.js`, `merkez.js`, `bulvar.js`, `rayon.js`: more places (Elmlər, Heydər Əliyev Centre, station, stadium, Fountains Square, theatres, boulevard, metro entrances, Crystal Hall and others). `adlar.js`: names of public buildings for their boards. Positions, names and outlines from the map data below, no emblem or logo is drawn. `data/`: map data of central Baku. `reg/`: the roads outside Baku, one file for each region.
 - `app/`: icons and manifest for the home screen. `tex/`, `lmtex/`: surfaces and sky. `fonts/`, `vendor/`: font, 3D engine and their licences.
 
 ## Data and licences

@@ -26,7 +26,7 @@ window.PARTS = {
   // livelier colours and light
   light: true,
 
-  // famous places: Elmlər, Heydər Əliyev Centre, stadium, old centre, boulevard, name boards: elmler.js, merkez.js, bulvar.js, adlar.js
+  // famous places: Elmlər, Heydər Əliyev Centre, stadium, old centre, boulevard, name boards: elmler.js, merkez.js, bulvar.js, rayon.js, adlar.js
   elmler: true,
 
   // soft shadows in corners (quality High only)
@@ -34,5 +34,8 @@ window.PARTS = {
 
   // green yards, street trees, natural roofs and walls
   yards: true,
+
+  // people on squares and in parks, pigeons
+  life: true,
 
 };
