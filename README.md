@@ -1,8 +1,8 @@
 # Qürubda Bakı
 
-Brauzerdə işləyən 3D sürmə oyunu. Bakının mərkəzi real küçələri ilədir, oradan kiçildilmiş yollarla demək olar bütün Avropanı sürmək olur: Lissabon və Dublindən Moskvaya, Siciliyadan Norveç fyordlarına və Laplandiyaya qədər.
+Brauzerdə işləyən 3D sürmə oyunu. Bütün Bakı real küçələri ilədir, oradan kiçildilmiş yollarla demək olar bütün Avropanı sürmək olur: Lissabon və Dublindən Moskvaya, Siciliyadan Norveç fyordlarına və Laplandiyaya qədər.
 
-A free 3D driving game for the browser. Central Baku has its real streets; from there scaled-down roads run through Azerbaijan, Türkiye, Georgia and nearly all of Europe: from Lisbon and Dublin to Moscow, from Sicily to the Norwegian fjords and Lapland. Not a navigation tool.
+A free 3D driving game for the browser. The whole of Baku has its real streets; from there scaled-down roads run through Azerbaijan, Türkiye, Georgia and nearly all of Europe: from Lisbon and Dublin to Moscow, from Sicily to the Norwegian fjords and Lapland. Not a navigation tool.
 
 ## Oynamaq / How to play
 
@@ -16,7 +16,7 @@ A free 3D driving game for the browser. Central Baku has its real streets; from 
 - `index.html`: the game. `worker.js`: builds the city in the background; its number work is Rust compiled to WebAssembly, packed inside the file, with a JavaScript way back.
 - `parts.js`: switches of the additions (120 FPS mode, nature, ground, weather, sounds, radio, new sea, light, famous places, corner shadows, green yards, street life). Set one to `false` and it is gone, nothing else has to change. / Əlavələrin açarı: birini `false` et, o hissə oyundan çıxır.
 - `nat/`, `ground/`, `sky/`, `snd/`, `radio/`: the files of these additions, each with its `CREDITS.txt`.
-- `landmarks.js`: the sights of Baku. `elmler.js`, `merkez.js`, `bulvar.js`, `rayon.js`: more places (Elmlər, Heydər Əliyev Centre, station, stadium, Fountains Square, theatres, boulevard, metro entrances, Crystal Hall and others). `adlar.js`: names of public buildings for their boards. Positions, names and outlines from the map data below, no emblem or logo is drawn. `data/`: map data of central Baku. `reg/`: the roads outside Baku, one file for each region.
+- `landmarks.js`: the sights of Baku. `elmler.js`, `merkez.js`, `bulvar.js`, `rayon.js`: more places (Elmlər, Heydər Əliyev Centre, station, stadium, Fountains Square, theatres, boulevard, metro entrances, Crystal Hall and others). `uzaq.js`: places of the outer districts (Olympic Stadium, gymnastics arena, Bibi-Heybat mosque, an oil field, metro entrances). `adlar.js`: names of public buildings for their boards. Positions, names and outlines from the map data below, no emblem or logo is drawn. `data/`: map data of Baku; files ending in `2` hold the districts around the centre. `reg/`: the roads outside Baku, one file for each region.
 - `app/`: icons and manifest for the home screen. `tex/`, `lmtex/`: surfaces and sky. `fonts/`, `vendor/`: font, 3D engine and their licences.
 
 ## Data and licences

@@ -16,16 +16,36 @@ function groundH(x, z) {
 function readRoads(buf, wide) {   /* wide: the country map keeps centimetres, inner points as steps from the one before */
   const d = new DataView(buf); let o = 8; const nn = d.getUint32(0, true), ne = d.getUint32(4, true);
   const nodes = new Float32Array(nn * 2); if (wide) for (let i = 0; i < nn * 2; i++, o += 4) nodes[i] = d.getInt32(o, true) * .01; else for (let i = 0; i < nn * 2; i++, o += 2) nodes[i] = d.getInt16(o, true) * .25;
-  const edges = new Array(ne);
+  const edges = new Array(ne), all = new Float32Array(Math.ceil(buf.byteLength * .75) + 8); let at = 0; const cut = n => all.subarray(at, at += n);   /* one buffer for all lines: tens of thousands of small ones cost a phone much more */
   for (let e = 0; e < ne; e++) {
     const a = d.getUint32(o, true), b = d.getUint32(o + 4, true), cls = d.getUint8(o + 8), fl = d.getUint8(o + 9), w = d.getUint8(o + 10) * .25, pv = d.getUint8(o + 11) * .25, name = d.getUint16(o + 12, true), ni = d.getUint16(o + 14, true); o += 16;
-    const n = ni + 2, p = new Float32Array(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
+    const n = ni + 2, p = cut(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
     if (wide) for (let i = 1, x = Math.round(p[0] * 100), z = Math.round(p[1] * 100); i <= ni; i++, o += 4) { x += d.getInt16(o, true); z += d.getInt16(o + 2, true); p[i * 2] = x * .01; p[i * 2 + 1] = z * .01; } else for (let i = 1; i <= ni; i++, o += 4) { p[i * 2] = d.getInt16(o, true) * .25; p[i * 2 + 1] = d.getInt16(o + 2, true) * .25; }
     let off = null; if (fl & 8) { off = new Float32Array(n); if (wide) { for (let i = 0; i < n; i++) off[i] = d.getUint16(o + i * 2, true) * .01; o += n * 2; } else { for (let i = 0; i < n; i++) off[i] = d.getUint8(o + i) * .1; o += n; } }
-    const s = new Float32Array(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+    const s = cut(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
     edges[e] = { a, b, cls, ow: fl & 1, w, pv, name: name === 65535 ? -1 : name, p, s, len: s[n - 1], off, id: e };
   }
   return { nodes, edges };
+}
+/* the districts around the centre: their roads come in a second file, column by column. Streets of the first file that ran out over its edge give their places up */
+function addRoads(R, buf) {
+  const d = new DataView(buf), nn = d.getUint32(0, true), ne = d.getUint32(4, true), ns = d.getUint32(8, true), np = d.getUint32(12, true) / 2, on = R.nodes.length / 2, E = R.edges, oe = E.length; let o = 16;
+  const col = (n, w, f) => { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = d[f](o + i * w, true); o += n * w; return a; }, i32 = n => col(n, 4, 'getInt32'), i16 = n => col(n, 2, 'getInt16'), u16 = n => col(n, 2, 'getUint16'), u8 = n => col(n, 1, 'getUint8');
+  const slot = i32(ns), dx = i32(nn), dz = i32(nn), da = i32(ne), db = i32(ne), nm = u16(ne), ni = u16(ne), px = i16(np), pz = i16(np), cls = u8(ne), fl = u8(ne), w = u8(ne), pv = u8(ne);
+  const nodes = new Float32Array((on + nn) * 2); nodes.set(R.nodes); for (let i = 0, x = 0, z = 0; i < nn; i++) { x += dx[i]; z += dz[i]; nodes[(on + i) * 2] = x * .25; nodes[(on + i) * 2 + 1] = z * .25; }
+  const all = new Float32Array((np + ne * 2) * 3); let at = 0; const cut = n => all.subarray(at, at += n);
+  for (let i = 0, a = 0, q = 0; i < ne; i++) {
+    a += da[i]; const b = a + db[i], n = ni[i] + 2, p = cut(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
+    for (let k = 1, x = Math.round(p[0] * 4), z = Math.round(p[1] * 4); k <= ni[i]; k++, q++) { x += px[q]; z += pz[q]; p[k * 2] = x * .25; p[k * 2 + 1] = z * .25; }
+    let off = null; if (fl[i] & 8) { off = new Float32Array(n); for (let k = 0; k < n; k++) off[k] = d.getUint8(o + k) * .1; o += n; }
+    const s = cut(n); for (let k = 1; k < n; k++) s[k] = s[k - 1] + Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]); const id = i < ns ? slot[i] : oe + i - ns;
+    E[id] = { a, b, cls: cls[i], ow: fl[i] & 1, w: w[i] * .25, pv: pv[i] * .25, name: nm[i] === 65535 ? -1 : nm[i], p, s, len: s[n - 1], off, id, out: 1 };
+  }
+  R.nodes = nodes; return R;
+}
+/* heights are kept as what is left after guessing every point from its three neighbours, the low bytes first */
+function unH(buf, w, h) {
+  const b = new Uint8Array(buf), n = w * h, H = new Int16Array(n); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const q = b[k] | b[n + k] << 8, r = q & 1 ? -(q + 1) / 2 : q / 2; H[k] = r + (i ? H[k - 1] : 0) + (j ? H[k - w] : 0) - (i && j ? H[k - w - 1] : 0); } return H.buffer;
 }
 /* parked cars: which kerb of a street may hold them (also used by the lane offset of moving cars) */
 /* narrow two-way streets: cars stand half on the pavement */
@@ -128,7 +148,10 @@ const K = {
   mesh(i) { const w = this.w, b = w.memory.buffer, r = new Float64Array(b, w.mesh(i), 11), [n, ni, P, N, C, U, I] = r; if (!ni) return null; return { P: new Float32Array(b, P, n * 3).slice(), N: new Int8Array(b, N, n * 4).slice(), C: new Uint8Array(b, C, n * 4).slice(), I: new Uint32Array(b, I, ni).slice(), U: new Float32Array(b, U, n * 2).slice(), S: new Float32Array([r[7], r[8], r[9], r[10]]) }; },
   list(i) { const b = this.w.memory.buffer, [p, n] = new Uint32Array(b, this.w.list(i), 2); return new Float32Array(b, p, n).slice(); },
   /* the far boxes, a square of 4 x 4 tiles at a time, in the order in which the first house of each square comes */
+  farSquare(cx, cz) { const M = MAP.meta; this.w.houses_start(); for (let tz = cz; tz < Math.min(cz + 4, M.nz); tz++) for (let tx = cx; tx < Math.min(cx + 4, M.nx); tx++) { const ix = M.index[tz * M.nx + tx]; if (ix && ix[1]) this.w.far(ix[0], ix[1], (M.tx0 + tx) * M.tile, (M.tz0 + tz) * M.tile); } return this.w.verts() ? this.mesh(0) : null; },
   farBoxes() { const M = MAP.meta, L = []; for (let cx = 0; cx < M.nx; cx += 4) for (let cz = 0; cz < M.nz; cz += 4) { this.w.houses_start(); let first = -1; for (let tz = cz; tz < Math.min(cz + 4, M.nz); tz++) for (let tx = cx; tx < Math.min(cx + 4, M.nx); tx++) { const k = tz * M.nx + tx, ix = M.index[k]; if (!ix || !ix[1]) continue; this.w.far(ix[0], ix[1], (M.tx0 + tx) * M.tile, (M.tz0 + tz) * M.tile); if (first < 0 && this.w.verts()) first = k; } if (first >= 0) { const m = this.mesh(0); L.push([first, { out: () => m }]); } } this.views(); return new Map(L.sort((a, b) => a[0] - b[0])); },
+  /* more houses: they lie behind the first ones in the Rust memory, or in one new buffer when there is none. Answers where they start */
+  more(buf) { const n = W_.bin.b.byteLength, B = new Uint8Array(buf); if (!this.w) { const a = new Uint8Array(n + B.length); a.set(new Uint8Array(W_.bin.b.buffer, W_.bin.b.byteOffset, n)); a.set(B, n); W_.bin.b = new DataView(a.buffer); return n; } const p = this.put(B), at = p - this.bp; this.bn = at + B.length; this.views(); return at; },
   /* f: 0 road, 1 pave (with direction), 2 edge, 3 wall, 4 aux */
   reach: [8, 6, 2.5, 8, 1], most: [8, 8, 2.5, 8, 8],
   seg(f, ax, az, bx, bz, rad) { const S = this.S, k = this.n * 6; S[k] = ax; S[k + 1] = az; S[k + 2] = bx; S[k + 3] = bz; S[k + 4] = rad; if (f === 1) { let an = Math.atan2(bz - az, bx - ax); if (an < 0) an += Math.PI; S[k + 5] = Math.round(an / Math.PI * 255) % 256; } if (++this.n === SEGMAX) this.run(f); },
@@ -164,7 +187,7 @@ const tkey = (tx, tz) => tz * 1000 + tx;
 
 function init(m) {
   initMap(m.meta, m.terrain); W_.bin = { b: new DataView(m.buildings), a: new DataView(m.areas), p: new DataView(m.points) }; W_.replaced = new Set(m.replaced || []); W_.open = new Set(m.open || []); if (m.cover) { AZ_.cov = new Uint8Array(m.cover); AZ_.w = m.meta.nx * 8; AZ_.h = m.meta.nz * 8; } K.world();
-  const R = readRoads(m.roads, m.meta.az); W_.edges = R.edges; W_.nodes = R.nodes; const M = m.meta;
+  const R = readRoads(m.roads, m.meta.az); if (m.roads2) addRoads(R, m.roads2); W_.edges = R.edges; W_.nodes = R.nodes; const M = m.meta;
   /* the same road must get the same trees, lamps and parked cars in every region that holds it: seeds come from its place in the world */
   AZ_.ox = M.o ? M.o[0] * M.tile : 0; AZ_.oz = M.o ? M.o[1] * M.tile : 0; if (M.az) for (const e of R.edges) e.id = azH(Math.round((e.p[0] + AZ_.ox) * 8), Math.round((e.p[1] + AZ_.oz) * 8)) * 1e9 ^ Math.round(e.len * 8);
   W_.byTile = new Map(); W_.deg = new Uint8Array(R.nodes.length / 2); W_.nodeW = new Float32Array(R.nodes.length / 2);
@@ -576,20 +599,30 @@ function buildFar() {
   }
   if (M.az) return azFar(chunks);
   /* far ground: 32 m grid coloured by land type */
-  const step = 32, nx = M.nx * 8, nz = M.nz * 8, P = new Float32Array((nx + 1) * (nz + 1) * 3), Nn = new Float32Array(P.length), C = new Uint8Array((nx + 1) * (nz + 1) * 3), T = new Uint8Array(64 * 64), cols = [[128, 114, 96], [78, 96, 48], [160, 146, 124], [0, 0, 0], [140, 118, 90], [80, 110, 70], [150, 128, 96], [156, 138, 112], [120, 92, 62]];
+  const step = 32, nx = M.nx * 8, nz = M.nz * 8, P = new Float32Array((nx + 1) * (nz + 1) * 3), Nn = new Int8Array((nx + 1) * (nz + 1) * 4), C = new Uint8Array((nx + 1) * (nz + 1) * 3), T = new Uint8Array(64 * 64), cols = [[128, 114, 96], [78, 96, 48], [160, 146, 124], [0, 0, 0], [140, 118, 90], [80, 110, 70], [150, 128, 96], [156, 138, 112], [120, 92, 62]];
   const water = new Uint8Array((nx + 1) * (nz + 1));
   for (let tz = 0; tz < M.nz; tz++) for (let tx = 0; tx < M.nx; tx++) {
     T.fill(0); const ox = (M.tx0 + tx) * M.tile, oz = (M.tz0 + tz) * M.tile; for (const a of areas(tx, tz)) if (a.type < 20) fillPoly(T, 64, a.rings, ox, oz, 4, a.type);
     for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) { const k = (tz * 8 + j) * (nx + 1) + tx * 8 + i, t = T[Math.min(63, j * 8) * 64 + Math.min(63, i * 8)]; const c = cols[t] || cols[0], n = ((i * 7 + j * 13 + tx * 5 + tz * 3) % 9) * 3 - 12; C.set([clamp(c[0] + n, 0, 255), clamp(c[1] + n, 0, 255), clamp(c[2] + n, 0, 255)], k * 3); water[k] = t === 3 ? 1 : 0; }
   }
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = MAP.x0 + i * step, z = MAP.z0 + j * step, k = j * (nx + 1) + i, gx = (groundH(x + 32, z) - groundH(x - 32, z)) / 64, gz = (groundH(x, z + 32) - groundH(x, z - 32)) / 64, l = Math.hypot(gx, 1, gz); P.set([x, water[k] ? -4 : groundH(x, z) - .4, z], k * 3); Nn.set([-gx / l, 1 / l, -gz / l], k * 3); }
-  const I = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; if (water[a] && water[a + 1] && water[a + nx + 1] && water[a + nx + 2]) continue; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
-  return { ground: { P, N: Nn, C, I: new Uint32Array(I) }, chunks: [...chunks.values()].map(g => g.out()).filter(Boolean) };
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = MAP.x0 + i * step, z = MAP.z0 + j * step, k = j * (nx + 1) + i, gx = (groundH(x + 32, z) - groundH(x - 32, z)) / 64, gz = (groundH(x, z + 32) - groundH(x, z - 32)) / 64, l = Math.hypot(gx, 1, gz); P.set([x, water[k] ? -4 : groundH(x, z) - .4, z], k * 3); Nn[k * 4] = -gx / l * 127; Nn[k * 4 + 1] = 127 / l; Nn[k * 4 + 2] = -gz / l * 127; }
+  /* the ground in squares of 32 x 32 steps, each with its own bounds: what is behind the camera or far off is skipped */
+  const cells = [], S = 64, B = M.core; for (let cz = 0; cz < nz; cz += S) for (let cx = 0; cx < nx; cx += S) { const I = [], X = MAP.x0 + cx * step, Z = MAP.z0 + cz * step, q = B && (X > B[2] || X + S * step < B[0] || Z > B[3] || Z + S * step < B[1]) ? 2 : 1, w = (nx + 1) * q; let y0 = 1e9, y1 = -1e9; for (let j = cz; j < Math.min(nz, cz + S); j += q) for (let i = cx; i < Math.min(nx, cx + S); i += q) { const a = j * (nx + 1) + i; if (water[a] && water[a + q] && water[a + w] && water[a + w + q]) continue; I.push(a, a + w, a + q, a + q, a + w, a + w + q); y0 = Math.min(y0, P[a * 3 + 1]); y1 = Math.max(y1, P[a * 3 + 1]); } if (I.length) cells.push({ I: new Uint32Array(I), S: [MAP.x0 + (cx + S / 2) * step, (y0 + y1) / 2, MAP.z0 + (cz + S / 2) * step, Math.hypot(S * step * .7072, (y1 - y0) / 2 + 30)] }); }
+  return { ground: { P, N: Nn, C }, cells, chunks: [...chunks].map(([k, g]) => { const f = g.out(); if (f) f.k = (k % M.nx >> 2) * 1000 + ((k / M.nx | 0) >> 2); return f; }).filter(Boolean) };
+}
+
+/* the houses and trees of the districts around the centre come a little later: the records join the first ones, and the far boxes of their squares are made */
+function more(m) {
+  const M = MAP.meta, nb = W_.bin.p.byteLength, P = new Uint8Array(nb + m.points.byteLength); P.set(new Uint8Array(W_.bin.p.buffer, W_.bin.p.byteOffset, nb)); P.set(new Uint8Array(m.points), nb); W_.bin.p = new DataView(P.buffer);
+  const at = K.more(m.buildings), E = new Uint32Array(m.ext), n = E.length / 5, sq = new Set(); for (let i = 0; i < n; i++) { const k = E[i]; M.index[k] = [at + E[n + i], E[2 * n + i], M.index[k][2], M.index[k][3], nb + E[3 * n + i], E[4 * n + i]]; sq.add((k % M.nx >> 2) * 1000 + ((k / M.nx | 0) >> 2)); }
+  return [...sq];
 }
 
 onmessage = ev => {
   const m = ev.data;
   if (m.type === 'init') { init(m); postMessage({ type: 'ready', rust: !!K.w }); return; }
+  if (m.type === 'more') { postMessage({ type: 'more', squares: more(m) }); return; }
+  if (m.type === 'square') { const f = K.w ? K.farSquare((m.k / 1000 | 0) * 4, m.k % 1000 * 4) : null, tr = []; if (K.w) K.views(); if (f) for (const k in f) if (ArrayBuffer.isView(f[k])) tr.push(f[k].buffer); postMessage({ type: 'square', k: m.k, f }, tr); return; }
   if (m.type === 'region') { azRegion(m.text).then(r => postMessage(r, r.tr), e => postMessage({ type: 'fail', message: String(e && e.message || e) })); return; }
   W_.yard = m.yard; const job = () => m.type === 'far' ? buildFar() : buildTile(m.tx, m.tz, m.res); let r; try { r = job(); } catch (e) { if (!K.w) throw e; console.error('rust', e.message); K.off(); r = job(); } r.type = m.type; r.key = m.key; r.gen = m.gen;
   const tr = [], walk = o => { if (ArrayBuffer.isView(o)) tr.push(o.buffer); else if (o && typeof o === 'object') for (const k in o) walk(o[k]); }; walk(r); postMessage(r, tr);

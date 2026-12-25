@@ -31,9 +31,10 @@ function crystal(T, q, o) {
   for (let i = 0; i < 20; i++) { const an = i / 20 * TAU; k.box('lamp', Math.cos(an) * 98, y + .3, Math.sin(an) * 98, .5, .2, .5, 0xffffff); } return s.done('kristal-zal');
 }
 const L = (id, name, caption, x, z, heading, radius, build, more) => ({ sol: [], id, name, caption, lon: 49.85 + x / KX, lat: 40.3775 - z / KZ, headingDeg: heading, radius, replaces: [], build, elm: 1, ...more });
-const M_ = (id, name, sign, x, z, A, open, a = Math.atan2(-Math.cos(A), Math.sin(A))) => L(id, name, open, x, z, 0, 30, metro(sign, a), { near: 480, circ: [[-2.6 * Math.cos(a), 2.6 * Math.sin(a), 2.5], [2.6 * Math.cos(a), -2.6 * Math.sin(a), 2.5]] });
+export const L_ = L;
+export const M_ = (id, name, sign, x, z, A, open, a = Math.atan2(-Math.cos(A), Math.sin(A))) => L(id, name, open, x, z, 0, 30, metro(sign, a), { near: 480, circ: [[-2.6 * Math.cos(a), 2.6 * Math.sin(a), 2.5], [2.6 * Math.cos(a), -2.6 * Math.sin(a), 2.5]] });
 export const RAYON = [
-  L('kristal-zal', 'Bakı Kristal Zalı', '2012-ci ildə Eurovision mahnı müsabiqəsi burada keçirilib.', 16, 3696, 0, 130, crystal, { far: 1, circ: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => [Math.cos(i / 12 * TAU) * 66, Math.sin(i / 12 * TAU) * 52, 19]).concat([[0, 0, 50]]) }),
+  L('kristal-zal', 'Bakı Kristal Zalı', '2012-ci ildə Eurovision mahnı müsabiqəsi burada keçirilib.', 16, 3696, 0, 130, crystal, { replaces: [592681631], far: 1, spot: [-215, 3912], scls: 8, face: 1, aim: 1, circ: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => [Math.cos(i / 12 * TAU) * 66, Math.sin(i / 12 * TAU) * 52, 19]).concat([[0, 0, 50]]) }),
   L('iceriseher-metro', 'İçərişəhər metrosu', 'Girişi şüşə piramidadır.', -1555, 1251, 90, 40, pyramid, { near: 700, circ: [[0, 0, 7.6]] }),
   M_('nizami-metro', 'Nizami metrosu', 'NİZAMİ GƏNCƏVİ', -1743, -180, .19, ''), M_('sahil-metro', 'Sahil metrosu', 'SAHİL', -456, 573, -1.16, ''), M_('28may-metro', '28 May metrosu', '28 MAY', -210, -211, .34, ''),
   M_('genclik-metro', 'Gənclik metrosu', 'GƏNCLİK', 138, -2567, -1.31, ''), M_('nerimanov-metro', 'Nərimanov metrosu', 'NƏRİMAN NƏRİMANOV', 1746, -2824, -1.03, ''), M_('xetai-metro', 'Xətai metrosu', 'ŞAH İSMAYIL XƏTAİ', 1889, -653, 1.73, ''),

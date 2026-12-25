@@ -1,4 +1,4 @@
-Processed map data of central Baku used by the game "Qürubda Bakı"
+Processed map data of Baku used by the game "Qürubda Bakı"
 
 Licence and credit
   This data set is derived from OpenStreetMap data as published by Overture Maps
@@ -6,6 +6,9 @@ Licence and credit
   Licence (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
   (c) OpenStreetMap contributors, Overture Maps Foundation
   https://www.openstreetmap.org/copyright
+  Through Overture Maps, beside OpenStreetMap: some roads from TomTom (ODbL), some buildings
+  from Microsoft ML Building Footprints (ODbL), Google Open Buildings and Esri Community
+  Maps (CC BY 4.0).
   Anyone who asks is to be given these files.
 
   Terrain heights: produced using Copernicus WorldDEM-90 (c) DLR e.V. 2010-2014 and
@@ -46,3 +49,7 @@ x = (lon - lon0) * kx, z = -(lat - lat0) * kz, see meta.json)
 
 FILE ENCODING IN THE GAME: every <name>.bin described here is stored as <name>.gz.txt = base64(gzip(<name>.bin)).
 To restore: base64 -d <name>.gz.txt | gunzip > <name>.bin
+
+Files ending in "2" (25 Dec 2026): the districts around the centre (x -6400..12032 m, z -11008..8448 m). Roads, buildings, land use, water, places: Overture Maps
+release 2026-12-16 / OpenStreetMap contributors (ODbL). Heights: Copernicus WorldDEM-90, same credit as above. The records of the centre are unchanged:
+meta2.json + index2 (counts for every tile), terrain2 (guessed-and-rest heights), areas2 (all tiles), roads2 (added to roads), buildings2 + points2 + ext2 (loaded after the start).

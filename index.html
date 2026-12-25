@@ -224,16 +224,36 @@ function groundH(x, z) {
 function readRoads(buf, wide) {   /* wide: the country map keeps centimetres, inner points as steps from the one before */
   const d = new DataView(buf); let o = 8; const nn = d.getUint32(0, true), ne = d.getUint32(4, true);
   const nodes = new Float32Array(nn * 2); if (wide) for (let i = 0; i < nn * 2; i++, o += 4) nodes[i] = d.getInt32(o, true) * .01; else for (let i = 0; i < nn * 2; i++, o += 2) nodes[i] = d.getInt16(o, true) * .25;
-  const edges = new Array(ne);
+  const edges = new Array(ne), all = new Float32Array(Math.ceil(buf.byteLength * .75) + 8); let at = 0; const cut = n => all.subarray(at, at += n);   /* one buffer for all lines: tens of thousands of small ones cost a phone much more */
   for (let e = 0; e < ne; e++) {
     const a = d.getUint32(o, true), b = d.getUint32(o + 4, true), cls = d.getUint8(o + 8), fl = d.getUint8(o + 9), w = d.getUint8(o + 10) * .25, pv = d.getUint8(o + 11) * .25, name = d.getUint16(o + 12, true), ni = d.getUint16(o + 14, true); o += 16;
-    const n = ni + 2, p = new Float32Array(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
+    const n = ni + 2, p = cut(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
     if (wide) for (let i = 1, x = Math.round(p[0] * 100), z = Math.round(p[1] * 100); i <= ni; i++, o += 4) { x += d.getInt16(o, true); z += d.getInt16(o + 2, true); p[i * 2] = x * .01; p[i * 2 + 1] = z * .01; } else for (let i = 1; i <= ni; i++, o += 4) { p[i * 2] = d.getInt16(o, true) * .25; p[i * 2 + 1] = d.getInt16(o + 2, true) * .25; }
     let off = null; if (fl & 8) { off = new Float32Array(n); if (wide) { for (let i = 0; i < n; i++) off[i] = d.getUint16(o + i * 2, true) * .01; o += n * 2; } else { for (let i = 0; i < n; i++) off[i] = d.getUint8(o + i) * .1; o += n; } }
-    const s = new Float32Array(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
+    const s = cut(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
     edges[e] = { a, b, cls, ow: fl & 1, w, pv, name: name === 65535 ? -1 : name, p, s, len: s[n - 1], off, id: e };
   }
   return { nodes, edges };
+}
+/* the districts around the centre: their roads come in a second file, column by column. Streets of the first file that ran out over its edge give their places up */
+function addRoads(R, buf) {
+  const d = new DataView(buf), nn = d.getUint32(0, true), ne = d.getUint32(4, true), ns = d.getUint32(8, true), np = d.getUint32(12, true) / 2, on = R.nodes.length / 2, E = R.edges, oe = E.length; let o = 16;
+  const col = (n, w, f) => { const a = new Array(n); for (let i = 0; i < n; i++) a[i] = d[f](o + i * w, true); o += n * w; return a; }, i32 = n => col(n, 4, 'getInt32'), i16 = n => col(n, 2, 'getInt16'), u16 = n => col(n, 2, 'getUint16'), u8 = n => col(n, 1, 'getUint8');
+  const slot = i32(ns), dx = i32(nn), dz = i32(nn), da = i32(ne), db = i32(ne), nm = u16(ne), ni = u16(ne), px = i16(np), pz = i16(np), cls = u8(ne), fl = u8(ne), w = u8(ne), pv = u8(ne);
+  const nodes = new Float32Array((on + nn) * 2); nodes.set(R.nodes); for (let i = 0, x = 0, z = 0; i < nn; i++) { x += dx[i]; z += dz[i]; nodes[(on + i) * 2] = x * .25; nodes[(on + i) * 2 + 1] = z * .25; }
+  const all = new Float32Array((np + ne * 2) * 3); let at = 0; const cut = n => all.subarray(at, at += n);
+  for (let i = 0, a = 0, q = 0; i < ne; i++) {
+    a += da[i]; const b = a + db[i], n = ni[i] + 2, p = cut(n * 2); p[0] = nodes[a * 2]; p[1] = nodes[a * 2 + 1]; p[n * 2 - 2] = nodes[b * 2]; p[n * 2 - 1] = nodes[b * 2 + 1];
+    for (let k = 1, x = Math.round(p[0] * 4), z = Math.round(p[1] * 4); k <= ni[i]; k++, q++) { x += px[q]; z += pz[q]; p[k * 2] = x * .25; p[k * 2 + 1] = z * .25; }
+    let off = null; if (fl[i] & 8) { off = new Float32Array(n); for (let k = 0; k < n; k++) off[k] = d.getUint8(o + k) * .1; o += n; }
+    const s = cut(n); for (let k = 1; k < n; k++) s[k] = s[k - 1] + Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]); const id = i < ns ? slot[i] : oe + i - ns;
+    E[id] = { a, b, cls: cls[i], ow: fl[i] & 1, w: w[i] * .25, pv: pv[i] * .25, name: nm[i] === 65535 ? -1 : nm[i], p, s, len: s[n - 1], off, id, out: 1 };
+  }
+  R.nodes = nodes; return R;
+}
+/* heights are kept as what is left after guessing every point from its three neighbours, the low bytes first */
+function unH(buf, w, h) {
+  const b = new Uint8Array(buf), n = w * h, H = new Int16Array(n); for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { const q = b[k] | b[n + k] << 8, r = q & 1 ? -(q + 1) / 2 : q / 2; H[k] = r + (i ? H[k - 1] : 0) + (j ? H[k - w] : 0) - (i && j ? H[k - w - 1] : 0); } return H.buffer;
 }
 /* parked cars: which kerb of a street may hold them (also used by the lane offset of moving cars) */
 /* narrow two-way streets: cars stand half on the pavement */
@@ -1080,21 +1100,46 @@ async function unpack(text) {
   const s = atob(text), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
   return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+/* the capital: the first files hold the centre whole, the "2" files the districts around it. Their houses and trees come after the start (loadMore) */
+const EXT = { ok: false, job: null, tiles: null, d: null };
+const getBin = async f => { const r = await fetch('data/' + f + '.gz.txt'); if (!r.ok) throw new Error(f + ' yüklənmədi (' + r.status + ')'); return unpack(await r.text()); };
 async function loadData() {
-  const files = ['meta.json', 'terrain.bin', 'buildings.bin', 'areas.bin', 'points.bin', 'roads.bin']; let done = 0;
-  await Promise.all(files.map(async f => { const r = await fetch('data/' + f.replace('.bin', '.gz.txt')); if (!r.ok) throw new Error(f + ' yüklənmədi (' + r.status + ')'); buf[f] = f.endsWith('json') ? await r.json() : await unpack(await r.text()); done++; progress(.05 + done / files.length * .2, 'Xəritə yüklənir'); }));
-  META = buf['meta.json']; initMap(META, buf['terrain.bin']); ROADS = readRoads(buf['roads.bin']);
+  const files = ['meta2.json', 'terrain2', 'index2', 'areas2', 'roads2', 'ext2', 'buildings', 'points', 'roads']; let done = 0; const D = {};
+  await Promise.all(files.map(async f => { if (f.endsWith('json')) { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' yüklənmədi (' + r.status + ')'); D.meta = await r.json(); } else D[f] = await getBin(f); done++; progress(.05 + done / files.length * .2, 'Xəritə yüklənir'); }));
+  META = D.meta; { const I = new Uint32Array(D.index2), n = I.length / 6; META.index = Array.from({ length: n }, (_, i) => [I[i], I[n + i], I[2 * n + i], I[3 * n + i], I[4 * n + i], I[5 * n + i]]); }
+  buf['terrain.bin'] = unH(D.terrain2, META.nx * 16 + 1, META.nz * 16 + 1); buf['buildings.bin'] = D.buildings; buf['points.bin'] = D.points; buf['areas.bin'] = D.areas2; buf['roads.bin'] = D.roads; buf['roads2.bin'] = D.roads2; EXT.d = D.ext2; { const E = new Uint32Array(D.ext2); EXT.tiles = new Set(E.subarray(0, E.length / 5)); }
+  initMap(META, buf['terrain.bin']); ROADS = addRoads(readRoads(buf['roads.bin']), buf['roads2.bin']);
   mU.uMapO.value.set(MAP.x0, MAP.z0, 1 / (META.nx * META.tile), 1 / (META.nz * META.tile));
   maskData = new Uint8Array(META.nx * META.nz * 4); maskTex = new THREE.DataTexture(maskData, META.nx, META.nz); maskTex.needsUpdate = true; mU.uMask.value = maskTex;
+}
+/* houses and trees of the outer districts: asked for soon after the start, or at once when the car stands near them */
+function loadMore() {
+  return EXT.job ||= (async () => {
+    for (let i = 0; ; i++) { try { const [b, p] = await Promise.all([getBin('buildings2'), getBin('points2')]); EXT.b = b.slice(0); worker_city.postMessage({ type: 'more', buildings: b, points: p, ext: EXT.d }, [b, p]); break; } catch (e) { console.warn(e.message); if (i > 3) break; await new Promise(r => setTimeout(r, 2000 + i * 3000)); } }
+    EXT.ok = true; streamT = 0;
+  })();
+}
+let worker_city = null;
+/* far boxes stand in squares of a kilometre. Those of the centre are always held; the others are made when the car comes near enough to see them and given back behind it */
+const FARC = new Map(), SQ = { all: [], ask: 0 };
+function moreFar(m) { const T = META.tile * 4, c = META.core; SQ.all = m.squares.map(k => { const x = META.tx0 * META.tile + ((k / 1000 | 0) + .5) * T, z = META.tz0 * META.tile + (k % 1000 + .5) * T; return { k, x, z, old: FARC.has(k), done: false }; }); farT = 0; wideHouses(); }
+function farDrop(k) { const o = FARC.get(k); if (!o) return; scene.remove(o); o.geometry.dispose(); FARC.delete(k); const i = Az.farObj.city.indexOf(o); if (i >= 0) Az.farObj.city.splice(i, 1); }
+function farChunk(c) { farDrop(c.k); const w = meshFrom(c, FARM, true); FARC.set(c.k, w); scene.add(w); Az.farObj.city.push(w); w.visible = false; farT = 0; }
+function farSquare(m) { SQ.ask = 0; const s = SQ.all.find(q => q.k === m.k); if (s) s.done = true; if (m.f) { m.f.k = m.k; farChunk(m.f); FARC.get(m.k).userData.out = s && !s.old; } farT = 0; }
+/* the haze hides what lies behind this distance, and the work stays that of the old, smaller map */
+let farT = 0; const farReach = () => tier < 1 || touchMode ? 3300 : 5600;
+function farCull(x, z, dt) {
+  if (Az.on || (farT -= dt) > 0) return; farT = .4; const r = farReach(), B = META.core, home = x > B[0] && x < B[2] && z > B[1] && z < B[3]; for (const o of Az.farObj.city) { const c = o.geometry.boundingSphere; o.visible = Math.hypot(c.center.x - x, c.center.z - z) - c.radius < (o.userData.gr ? r * 1.7 : o.userData.out && !home ? r * .7 : r); }
+  let b = null, bd = r + 900; for (const s of SQ.all) { const d = Math.hypot(s.x - x, s.z - z); if (s.done) { if (!s.old && d > r + 2200) { farDrop(s.k); s.done = false; } } else if (d < bd) { bd = d; b = s; } } if (b && !SQ.ask) { SQ.ask = 1; worker_city.postMessage({ type: 'square', k: b.k }); }
 }
 async function startWorker(replaced, onFar) {
   const open = []; for (const l of LM) if (l.id === 'bayraq-meydani') for (const id of l.replaces) open.push(fnv(id));
   const src = await (await fetch('worker.js')).text();
-  worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  worker = worker_city = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
   await new Promise((res, rej) => {
     worker.onerror = e => { rej(new Error(e.message || 'worker')); };
-    worker.onmessage = e => { const m = e.data; if (m.type === 'ready') { rustOn = m.rust; res(); } else if (m.type === 'far') onFar(m); else if (m.type === 'tile') { pending.delete(m.key); if (m.gen === gen) ready.push(m); } };
-    worker.postMessage({ type: 'init', meta: META, terrain: buf['terrain.bin'].slice(0), buildings: buf['buildings.bin'], areas: buf['areas.bin'].slice(0), points: buf['points.bin'], roads: buf['roads.bin'].slice(0), replaced, open });
+    worker.onmessage = e => { const m = e.data; if (m.type === 'ready') { rustOn = m.rust; res(); } else if (m.type === 'far') onFar(m); else if (m.type === 'more') moreFar(m); else if (m.type === 'square') farSquare(m); else if (m.type === 'tile') { if (worker !== worker_city) return; pending.delete(m.key); if (m.gen === gen) ready.push(m); } };
+    worker.postMessage({ type: 'init', meta: META, terrain: buf['terrain.bin'].slice(0), buildings: buf['buildings.bin'], areas: buf['areas.bin'].slice(0), points: buf['points.bin'], roads: buf['roads.bin'].slice(0), roads2: buf['roads2.bin'].slice(0), replaced, open });
   });
   worker.onerror = e => { console.error('worker', e.message); };
 }
@@ -1138,14 +1183,14 @@ function resetStream() { gen++; for (const t of [...Tiles.values()]) dropTile(t)
 let streamT = 0, lastX = 1e9, lastZ = 1e9, fillT = 0, half = 0;
 const want = [];
 function stream(x, z, fx, fz, dt, force) {
-  if (ready.length) addTile(ready.shift());
+  if (ready.length) addTile(ready.shift()); farCull(x, z, dt);
   /* at great speed the loaded circle lies further ahead, and the next tiles are asked for sooner */
   const ahead = force || G.mode !== 'play' ? 0 : Math.max(0, P.v - 45) * 2.6, vx = x + fx * ahead, vz = z + fz * ahead;
   /* real window reveals only close by */
   { let swapped = false; const h = META.tile / 4, R0 = Q.relief; for (const t of Tiles.values()) for (const f of t.fronts) { const d = Math.hypot(Math.max(0, Math.abs(x - f.x) - h), Math.max(0, Math.abs(z - f.z) - h)); const on = d < (f.near.visible ? R0 + 8 : R0); if (on !== f.near.visible && (force || !swapped)) { f.near.visible = on; f.flat.visible = !on; swapped = true; SH.dirty = true; } } }   /* one new front per frame: its geometry goes to the graphics chip only now */
   if ((streamT -= dt) <= 0 || force) {
     streamT = ahead ? .07 : .2; const T = META.tile, R2 = Q.view, [cx, cz] = tileXZ(vx, vz), r = Math.ceil(R2 / T) + 1; want.length = 0;
-    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const tx = cx + i, tz = cz + j; if (tx < 0 || tz < 0 || tx >= META.nx || tz >= META.nz) continue; const dx = (META.tx0 + tx) * T + T / 2 - vx, dz = (META.tz0 + tz) * T + T / 2 - vz, d = Math.hypot(dx, dz); if (d > R2) continue; const k = tz * 1000 + tx; if (Tiles.has(k) || pending.has(k) || ready.some(q => q.key === k)) continue; want.push({ k, tx, tz, s: d - (dx * fx + dz * fz) * .35 }); }
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const tx = cx + i, tz = cz + j; if (tx < 0 || tz < 0 || tx >= META.nx || tz >= META.nz) continue; const dx = (META.tx0 + tx) * T + T / 2 - vx, dz = (META.tz0 + tz) * T + T / 2 - vz, d = Math.hypot(dx, dz); if (d > R2) continue; const k = tz * 1000 + tx; if (!Az.on && !EXT.ok && EXT.tiles.has(tz * META.nx + tx)) { loadMore(); continue; } if (Tiles.has(k) || pending.has(k) || ready.some(q => q.key === k)) continue; want.push({ k, tx, tz, s: d - (dx * fx + dz * fz) * .35 }); }
     want.sort((a, b) => a.s - b.s);
     for (const w of want) { if (pending.size >= 2) break; pending.add(w.k); worker.postMessage({ type: 'tile', key: w.k, tx: w.tx, tz: w.tz, res: Q.tex, gen, yard: opt.yard && (!fast || touchMode === false) ? 1 : 0 }); }
     for (const t of Tiles.values()) if (Math.hypot(t.x - vx, t.z - vz) > Q.unload) dropTile(t);
@@ -1205,11 +1250,10 @@ const PARKMAX = 230, parked = new Float32Array(PARKMAX * 4), parkK = new Uint8Ar
 
 /* ----- far view ----- */
 function addFar(m) {
-  const g = meshFrom({ P: m.ground.P, N: m.ground.N, C: m.ground.C, I: m.ground.I }, farGroundMaterial()), P_ = m.ground.P, I = m.ground.I, cells = new Map(), S = 1100;
-  for (let i = 0; i < I.length; i += 3) { const x = (P_[I[i] * 3] + P_[I[i + 1] * 3] + P_[I[i + 2] * 3]) / 3, z = (P_[I[i] * 3 + 2] + P_[I[i + 1] * 3 + 2] + P_[I[i + 2] * 3 + 2]) / 3, k = Math.floor(x / S) * 1000 + Math.floor(z / S); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(I[i], I[i + 1], I[i + 2]); }
+  const g = meshFrom({ P: m.ground.P, N: m.ground.N, C: m.ground.C, I: new Uint32Array(3), S: [0, 0, 0, 1] }, farGroundMaterial());
   /* same points, one index list per square, each with its own bounds: what is behind the camera is skipped */
-  for (const l of cells.values()) { const q = new BufferGeometry(); for (const n in g.geometry.attributes) q.setAttribute(n, g.geometry.attributes[n]); q.setIndex(new BufferAttribute(P_.length / 3 > 65535 ? new Uint32Array(l) : new Uint16Array(l), 1)); const b = new THREE.Box3(), v = new V3(); for (const i of l) b.expandByPoint(v.set(P_[i * 3], P_[i * 3 + 1], P_[i * 3 + 2])); q.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const w = new Mesh(q, g.material); w.matrixAutoUpdate = false; w.renderOrder = 1; scene.add(w); Az.farObj.city.push(w); w.visible = !Az.on; }
-  for (const c of m.chunks) { const w = meshFrom(c, FARM, true); scene.add(w); Az.farObj.city.push(w); w.visible = !Az.on; }
+  for (const c of m.cells) { const q = new BufferGeometry(); for (const n in g.geometry.attributes) q.setAttribute(n, g.geometry.attributes[n]); q.setIndex(new BufferAttribute(c.I, 1)); q.boundingSphere = new THREE.Sphere(new V3(c.S[0], c.S[1], c.S[2]), c.S[3]); const w = new Mesh(q, g.material); w.matrixAutoUpdate = false; w.renderOrder = 1; w.userData.gr = 1; scene.add(w); Az.farObj.city.push(w); w.visible = !Az.on; }
+  for (const c of m.chunks) farChunk(c); farT = 0;
 }
 let sea;
 function buildSea() {
@@ -1251,7 +1295,7 @@ const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Ma
 const DRAPE = { 'qala-divarlari': 1, funikulyor: 1 };
 let lmTex = null;
 async function loadLandmarks() {
-  try { const mod = await import(new URL('landmarks.js', location.href).href); LM = mod.LANDMARKS; if (opt.elm) try { await Promise.all([document.fonts?.load('800 60px SC', 'AŞƏİ')]).catch(() => 0); const e = await import(new URL('elmler.js', location.href).href); LM = LM.concat(e.ELMLER); ELM = e; const c = await import(new URL('merkez.js', location.href).href); const u = await import(new URL('bulvar.js', location.href).href); const v = await import(new URL('rayon.js', location.href).href); LM = LM.concat(c.MERKEZ, u.BULVAR, v.RAYON); ADS = (await import(new URL('adlar.js', location.href).href)).default; } catch (e) { console.warn('elmler', e.message); } try { lmTex = await mod.loadTextures(THREE, './lmtex/'); } catch (e) { console.warn('landmark textures', e.message); } } catch (e) { console.warn('landmarks', e.message); LM = []; }
+  try { const mod = await import(new URL('landmarks.js', location.href).href); LM = mod.LANDMARKS; if (opt.elm) try { await Promise.all([document.fonts?.load('800 60px SC', 'AŞƏİ')]).catch(() => 0); const e = await import(new URL('elmler.js', location.href).href); LM = LM.concat(e.ELMLER); ELM = e; const c = await import(new URL('merkez.js', location.href).href); const u = await import(new URL('bulvar.js', location.href).href); const v = await import(new URL('rayon.js', location.href).href); const w = await import(new URL('uzaq.js', location.href).href); LM = LM.concat(c.MERKEZ, u.BULVAR, v.RAYON, w.UZAQ); ADS = (await import(new URL('adlar.js', location.href).href)).default; } catch (e) { console.warn('elmler', e.message); } try { lmTex = await mod.loadTextures(THREE, './lmtex/'); } catch (e) { console.warn('landmark textures', e.message); } } catch (e) { console.warn('landmarks', e.message); LM = []; }
   const replaced = []; for (const l of LM) { [l.x, l.z] = lonLat(l.lon, l.lat); for (const id of l.replaces) replaced.push(typeof id === 'number' ? id : fnv(id)); }
   return replaced;
 }
@@ -2337,7 +2381,7 @@ function tickDiscover(dt) {
 }
 /* put the car on a street near a place, looking at it */
 function viewSpot(l) { if (Az.on) { const s = azViewSpot(l); if (s) return s; }
-  if (l.spot) { const n = nearestRoad(l.spot[0], l.spot[1], 90, 6); if (n) { const e = n.e, i = n.i; let dx = e.p[i * 2 + 2] - e.p[i * 2], dz = e.p[i * 2 + 3] - e.p[i * 2 + 1]; const q = Math.hypot(dx, dz) || 1; dx /= q; dz /= q; const off = laneOf(e); return { x: n.x - dz * off, z: n.z + dx * off, yaw: Math.atan2(dx, dz) }; } }
+  if (l.spot) { const n = nearestRoad(l.spot[0], l.spot[1], 90, l.scls || 6); if (n) { const e = n.e, i = n.i; let dx = e.p[i * 2 + 2] - e.p[i * 2], dz = e.p[i * 2 + 3] - e.p[i * 2 + 1]; const q = Math.hypot(dx, dz) || 1; dx /= q; dz /= q; if (l.face && !e.ow && dx * (l.x - n.x) + dz * (l.z - n.z) < 0) { dx = -dx; dz = -dz; } const off = laneOf(e); return { x: n.x - dz * off, z: n.z + dx * off, yaw: l.aim ? Math.atan2(l.x - n.x, l.z - n.z) : Math.atan2(dx, dz) }; } }
   const want = clamp(l.radius * 1.15, 48, 230); let best = null, bs = 1e9;
   for (let k = 0; k < 24; k++) for (const f of [1, 1.4]) { const a = k / 24 * 6.283, n = nearestRoad(l.x + Math.sin(a) * want * f, l.z + Math.cos(a) * want * f, 45, 6, true); if (!n) continue; const e = n.e, i = n.i; let dx = e.p[i * 2 + 2] - e.p[i * 2], dz = e.p[i * 2 + 3] - e.p[i * 2 + 1]; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len; const tx = l.x - n.x, tz = l.z - n.z, d = Math.hypot(tx, tz); let dot = (dx * tx + dz * tz) / d; if (dot < 0 && !e.ow) { dx = -dx; dz = -dz; dot = -dot; } const score = Math.abs(d - want) / want + (1 - dot) * 1.3 + (e.cls > 4 ? .2 : 0) + (e.len < 25 ? .25 : 0); if (score < bs) { bs = score; const off = laneOf(e); best = { x: n.x - dz * off, z: n.z + dx * off, yaw: Math.atan2(dx, dz) }; } }
   if (!best) { const n = nearestRoad(l.x, l.z, 2500, 8); if (!n) return null; best = { x: n.x, z: n.z, yaw: Math.atan2(l.x - n.x, l.z - n.z) }; }
@@ -2353,19 +2397,31 @@ function tourNext() {
 function startTour() { if (Az.on) { const d = l => Math.hypot(l.x - P.x, l.z - P.z), g = REG.cur.id === 'az' ? ['Gəncə', 'Şəki'].map(n => LM.find(l => l.name === n)).find(l => d(l) > 900) : LM.filter(l => l.town && d(l) > 2500).sort((a, b) => d(b) - d(a))[0]; if (goPlace(g, true)) hud.msg('Yol: ' + g.name, 3); return; } let bi = 0, bd = 1e18; TOUR.forEach((id, i) => { const l = LM.find(q => q.id === id); if (l) { const d = Math.hypot(l.x - P.x, l.z - P.z); if (d < bd) { bd = d; bi = i; } } }); Nav.tourI = bi; Nav.tour = true; tourNext(); }
 
 /* ----- map pictures ----- */
-let MS = .25, base;
+/* the capital has two pictures: the whole map at 8 m a dot, and the centre at 4 m laid over it */
+let MS = .25, base; const CORE = { c: null, x: 0, z: 0 }, FILLS = { 1: '#4f6b3a', 2: '#6e6050', 3: '#1f5566', 5: '#4f6b3a', 6: '#6a5642', 7: '#77654c', 8: '#8a7456' };
+function mapTile(g, tx, tz, ms, ox, oz, ad, bd, ix) {
+  if (ad) { let o = ix[2]; const end = o + ix[3]; while (o < end) { const type = ad.getUint8(o), nr = ad.getUint8(o + 1); o += 2; g.beginPath(); for (let r = 0; r < nr; r++) { const n = ad.getUint16(o, true); o += 2; if (type < 20) { for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo']((ox + ad.getInt16(o + i * 4, true) * .1) * ms, (oz + ad.getInt16(o + i * 4 + 2, true) * .1) * ms); g.closePath(); } o += n * 4; } if (FILLS[type]) { g.fillStyle = FILLS[type]; g.fill('evenodd'); } } }
+  if (bd) { let o = ix[0]; const end = o + ix[1]; g.fillStyle = '#8a7260'; while (o < end) { const nr = bd.getUint8(o + 9); o += 10; let nvv = 0; g.beginPath(); for (let r = 0; r < nr; r++) { const n = bd.getUint16(o, true); o += 2; for (let i = 0; i < n; i++, o += 4) g[i ? 'lineTo' : 'moveTo']((ox + bd.getInt16(o, true) * .1) * ms, (oz + bd.getInt16(o + 2, true) * .1) * ms); g.closePath(); nvv += n; } const nt = bd.getUint16(o, true); o += 2 + nt * 3 * (nvv > 256 ? 2 : 1); g.fill('evenodd'); } }
+}
 function buildBaseMap() {
-  const W = Math.round(META.nx * META.tile * MS), H = Math.round(META.nz * META.tile * MS); base = document.createElement('canvas'); base.width = W; base.height = H; const g = base.getContext('2d');
-  g.fillStyle = '#4a3b33'; g.fillRect(0, 0, W, H);
-  const ad = new DataView(buf['areas.bin']), bd = new DataView(buf['buildings.bin']), fills = { 1: '#4f6b3a', 2: '#6e6050', 3: '#1f5566', 5: '#4f6b3a', 6: '#6a5642', 7: '#77654c', 8: '#8a7456' };
-  for (const pass of [0, 1]) for (let tz = 0; tz < META.nz; tz++) for (let tx = 0; tx < META.nx; tx++) {
-    const ix = META.index[tz * META.nx + tx], ox = tx * META.tile, oz = tz * META.tile;
-    if (!pass) { let o = ix[2]; const end = o + ix[3]; while (o < end) { const type = ad.getUint8(o), nr = ad.getUint8(o + 1); o += 2; g.beginPath(); for (let r = 0; r < nr; r++) { const n = ad.getUint16(o, true); o += 2; if (type < 20) { for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo']((ox + ad.getInt16(o + i * 4, true) * .1) * MS, (oz + ad.getInt16(o + i * 4 + 2, true) * .1) * MS); g.closePath(); } o += n * 4; } if (fills[type]) { g.fillStyle = fills[type]; g.fill('evenodd'); } } }
-    else { let o = ix[0]; const end = o + ix[1]; g.fillStyle = '#8a7260'; while (o < end) { const nr = bd.getUint8(o + 9); o += 10; let nvv = 0; g.beginPath(); for (let r = 0; r < nr; r++) { const n = bd.getUint16(o, true); o += 2; for (let i = 0; i < n; i++, o += 4) g[i ? 'lineTo' : 'moveTo']((ox + bd.getInt16(o, true) * .1) * MS, (oz + bd.getInt16(o + 2, true) * .1) * MS); g.closePath(); nvv += n; } const nt = bd.getUint16(o, true); o += 2 + nt * 3 * (nvv > 256 ? 2 : 1); g.fill('evenodd'); } }
-  }
-  g.lineCap = g.lineJoin = 'round';
-  const line = e => { g.beginPath(); for (let i = 0; i < e.s.length; i++) g[i ? 'lineTo' : 'moveTo']((e.p[i * 2] - MAP.x0) * MS, (e.p[i * 2 + 1] - MAP.z0) * MS); g.stroke(); };
-  for (const [test, col, w] of [[e => e.cls === 8 || e.cls > 8 && e.cls < 14, 'rgba(230,214,190,.35)', .7], [e => e.cls >= 4 && e.cls <= 7, '#e9dcc4', 1.9], [e => e.cls === 3, '#ffd79a', 3], [e => e.cls <= 2, '#ff9a4a', 3.8]]) { g.strokeStyle = col; g.lineWidth = w; for (const e of ROADS.edges) if (test(e)) line(e); }
+  const T = META.tile, ad = new DataView(buf['areas.bin']), bd = new DataView(buf['buildings.bin']), cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#4a3b33'; g.fillRect(0, 0, w, h); g.lineCap = g.lineJoin = 'round'; return [c, g]; };
+  const lines = (g, ms, x0, z0, ok, f) => { for (const [test, col, w] of [[e => e.cls === 8 || e.cls > 8 && e.cls < 14, 'rgba(230,214,190,.35)', .7], [e => e.cls >= 4 && e.cls <= 7, '#e9dcc4', 1.9], [e => e.cls === 3, '#ffd79a', 3], [e => e.cls <= 2, '#ff9a4a', 3.8]]) { g.strokeStyle = col; g.lineWidth = w * f; for (const e of ROADS.edges) if (test(e) && ok(e)) { g.beginPath(); for (let i = 0; i < e.s.length; i++) g[i ? 'lineTo' : 'moveTo']((e.p[i * 2] - x0) * ms, (e.p[i * 2 + 1] - z0) * ms); g.stroke(); } } };
+  MS = .125; let g; [base, g] = cv(META.nx * T * MS, META.nz * T * MS); const B = META.core, t0 = Math.floor(B[0] / T) - META.tx0, t1 = Math.ceil(B[2] / T) - META.tx0, u0 = Math.floor(B[1] / T) - META.tz0, u1 = Math.ceil(B[3] / T) - META.tz0;
+  for (let tz = 0; tz < META.nz; tz++) for (let tx = 0; tx < META.nx; tx++) mapTile(g, tx, tz, MS, tx * T, tz * T, ad, null, META.index[tz * META.nx + tx]); lines(g, MS, MAP.x0, MAP.z0, e => e.out && e.cls < 8, .62);
+  CORE.x = (META.tx0 + t0) * T; CORE.z = (META.tz0 + u0) * T; [CORE.c, g] = cv((t1 - t0) * T * .25, (u1 - u0) * T * .25); for (const p of [0, 1]) for (let tz = u0; tz < u1; tz++) for (let tx = t0; tx < t1; tx++) mapTile(g, tx, tz, .25, (tx - t0) * T, (tz - u0) * T, p ? null : ad, p ? bd : null, META.index[tz * META.nx + tx]); lines(g, .25, CORE.x, CORE.z, () => true, 1); CORE.w = (t1 - t0) * T; CORE.h = (u1 - u0) * T;
+  /* only the box with whole data is laid over the big picture */
+  { const k = .25, l = (B[0] - CORE.x) * k, t = (B[1] - CORE.z) * k, w = (B[2] - B[0]) * k, h = (B[3] - B[1]) * k, c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(CORE.c, l, t, w, h, 0, 0, w, h); CORE.c.width = 0; CORE.c = c; CORE.x = B[0]; CORE.z = B[1]; CORE.w = w / k; CORE.h = h / k; }
+  for (const e of ROADS.edges) if (e.out) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < e.p.length; i += 2) { a = Math.min(a, e.p[i]); c = Math.max(c, e.p[i]); b = Math.min(b, e.p[i + 1]); d = Math.max(d, e.p[i + 1]); } e.bx0 = a; e.bz0 = b; e.bx1 = c; e.bz1 = d; }
+}
+/* the houses of the outer districts are drawn into the big picture a few tiles at a time */
+function wideHouses() {
+  const E = new Uint32Array(EXT.d), n = E.length / 5, bd = new DataView(EXT.b), c = Az.on ? Az.st.city.base : base, g = c.getContext('2d'), T = META.tile, nx = Az.on ? Az.st.city.META.nx : META.nx; g.globalAlpha = .8; let i = 0;
+  const go = () => { const t = performance.now(); while (i < n && performance.now() - t < 5) { const k = E[i]; mapTile(g, k % nx, k / nx | 0, .125, k % nx * T, (k / nx | 0) * T, null, bd, [E[n + i], E[2 * n + i]]); i++; } if (i < n) setTimeout(go, 60); else { EXT.b = null; MB.c = null; } }; go();
+}
+/* roads of the outer districts as sharp lines when the map is near enough, then the finer picture of the centre */
+function cityOver(g, X, Y, s, box, min) {
+  const B = META.core; if (s > .16 && (box[0] < B[0] || box[1] < B[1] || box[2] > B[2] || box[3] > B[3])) azRoads(g, s, X, Y, box, min, undefined, e => e.out);
+  if (box[2] > CORE.x && box[0] < CORE.x + CORE.w && box[3] > CORE.z && box[1] < CORE.z + CORE.h) g.drawImage(CORE.c, X(CORE.x), Y(CORE.z), CORE.w * s, CORE.h * s);
 }
 let mini, mg;
 /* the ground and the roads of the small map, drawn once for a stretch around the car and then only moved and turned */
@@ -2373,7 +2429,7 @@ const MB = { c: null, x: 0, z: 0, h: 0, r: 0, k: '', t: 0 };
 function miniBase(r, scale) {
   const k = (Az.on ? REG.cur?.id : 'baki') + MAP.x0 + ',' + MAP.z0 + ',' + mini.width, now = performance.now(); if (MB.c && MB.k === k && now - MB.t < 4000 && Math.max(Math.abs(P.x - MB.x), Math.abs(P.z - MB.z)) + r < MB.h && r > MB.r * .8 && r < MB.r * 1.25) return;
   const h = r * 1.5, n = Math.min(900, Math.round(h * 2 * scale)), c = MB.c || (MB.c = document.createElement('canvas')); if (c.width !== n) c.width = c.height = n; Object.assign(MB, { x: P.x, z: P.z, h, r, k, t: now }); const g = c.getContext('2d'), q = n / (h * 2); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, n, n); g.setTransform(q, 0, 0, q, (h - P.x) * q, (h - P.z) * q);
-  g.drawImage(base, (P.x - h - MAP.x0) * MS, (P.z - h - MAP.z0) * MS, h * 2 * MS, h * 2 * MS, P.x - h, P.z - h, h * 2, h * 2); if (Az.on) azRoads(g, 1, x => x, z => z, [P.x - h, P.z - h, P.x + h, P.z + h], 1.6 / scale);
+  g.drawImage(base, (P.x - h - MAP.x0) * MS, (P.z - h - MAP.z0) * MS, h * 2 * MS, h * 2 * MS, P.x - h, P.z - h, h * 2, h * 2); if (!Az.on) cityOver(g, x => x, z => z, 1, [P.x - h, P.z - h, P.x + h, P.z + h], 1.6 / scale); if (Az.on) azRoads(g, 1, x => x, z => z, [P.x - h, P.z - h, P.x + h, P.z + h], 1.6 / scale);
 }
 function drawMini() {
   const S = mini.width, scale = S / (260 + Math.abs(P.v) * 5); mg.save(); mg.clearRect(0, 0, S, S); mg.beginPath(); mg.arc(S / 2, S / 2, S / 2 - 1, 0, 7); mg.clip(); mg.fillStyle = '#1f3d46'; mg.fillRect(0, 0, S, S);
@@ -2430,7 +2486,7 @@ function drawMapNow() {
   const c = $('mapc'), dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = Az.on ? '#1f4d60' : '#1f3d46'; g.fillRect(0, 0, w, h);
   const s = MV.s, X = x => w / 2 + (x - MV.x) * s, Y = z => h / 2 + (z - MV.z) * s;
   if (Az.on) { const m = REG.man, q = m.pic; euPic(g, s, X, Y); if (s > .0036) regPics(g, s, X, Y, w, h); euRoads(g, s, w, h); regLines(g, s, X, Y); }
-  if (!Az.on) g.drawImage(base, X(MAP.x0), Y(MAP.z0), base.width / MS * s, base.height / MS * s);
+  if (!Az.on) { g.drawImage(base, X(MAP.x0), Y(MAP.z0), base.width / MS * s, base.height / MS * s); cityOver(g, X, Y, s, [MV.x - w / s / 2, MV.z - h / s / 2, MV.x + w / s / 2, MV.z + h / s / 2], 1); }
   else { /* the near piece grows out of the picture of the whole: no edge to see */ const N = 9; for (let k = 0; k < N; k++) { const d = k * 15, W = base.width - 2 * d, H = base.height - 2 * d; g.globalAlpha = 1 / (N - k); g.drawImage(base, d, d, W, H, X(MAP.x0 + d / MS), Y(MAP.z0 + d / MS), W / MS * s, H / MS * s); } g.globalAlpha = 1; regLines(g, s, X, Y, true); }
   if (Az.on) azRoads(g, s, X, Y, [MV.x - w / s / 2, MV.z - h / s / 2, MV.x + w / s / 2, MV.z + h / s / 2], 1);
   if (Nav.pts) { g.strokeStyle = '#40f0e6'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); for (let i = Nav.i; i < Nav.n; i++) g[i > Nav.i ? 'lineTo' : 'moveTo'](X(Nav.pts[i * 3]), Y(Nav.pts[i * 3 + 1])); g.stroke(); }
@@ -2935,8 +2991,8 @@ function azBaseLines(part) {   /* in four short pieces: water, then the roads fr
   const d = new DataView(buf['areas.bin']); g.fillStyle = '#1f4d60'; for (const key in META.index) { const ix = META.index[key], ox = key % META.nx * 256, oz = (key / META.nx | 0) * 256; let o = ix[2]; const end = o + ix[3]; while (o < end) { const type = d.getUint8(o), nr = d.getUint8(o + 1); o += 2; g.beginPath(); for (let r = 0; r < nr; r++) { const n = d.getUint16(o, true); o += 2; for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo']((ox + d.getInt16(o + i * 4, true) * .1) * MS, (oz + d.getInt16(o + i * 4 + 2, true) * .1) * MS); g.closePath(); o += n * 4; } if (type === 10) g.fill('evenodd'); } }
 }
 /* the roads as lines, crisp at any zoom; box = [x0, z0, x1, z1] in metres */
-function azRoads(g, s, X, Y, box, min, only) {
-  g.lineCap = g.lineJoin = 'round'; for (const [a, b, c, w] of [[4, 8, '#e9dcc4', 6], [2, 3, '#ffd79a', 9], [0, 1, '#ff9a4a', 13]].filter((q, i) => only === undefined || i === only)) { g.strokeStyle = c; g.lineWidth = Math.max(min * (b < 4 ? 1.9 : .8), w * s); g.beginPath(); for (const e of ROADS.edges) { if (e.cls < a || e.cls > b || box && (e.bx1 < box[0] || e.bx0 > box[2] || e.bz1 < box[1] || e.bz0 > box[3])) continue; const p = e.p; g.moveTo(X(p[0]), Y(p[1])); for (let i = 2; i < p.length; i += 2) g.lineTo(X(p[i]), Y(p[i + 1])); } g.stroke(); }
+function azRoads(g, s, X, Y, box, min, only, ok) {
+  g.lineCap = g.lineJoin = 'round'; for (const [a, b, c, w] of [[4, 8, '#e9dcc4', 6], [2, 3, '#ffd79a', 9], [0, 1, '#ff9a4a', 13]].filter((q, i) => only === undefined || i === only)) { g.strokeStyle = c; g.lineWidth = Math.max(min * (b < 4 ? 1.9 : .8), w * s); g.beginPath(); for (const e of ROADS.edges) { if (e.cls < a || e.cls > b || ok && !ok(e) || box && (e.bx1 < box[0] || e.bx0 > box[2] || e.bz1 < box[1] || e.bz0 > box[3])) continue; const p = e.p; g.moveTo(X(p[0]), Y(p[1])); for (let i = 2; i < p.length; i += 2) g.lineTo(X(p[i]), Y(p[i + 1])); } g.stroke(); }
 }
 
 /* the start of a road out of a town: heading away from it */
@@ -2946,8 +3002,8 @@ function azExit(town, line) {
 }
 /* city streets that leave the map: the way out to the country, and the way back in */
 function azCityGate(side) {   /* the place 75 m inside the border where a real street crosses it, heading into the city */
-  const b = META.databox, want = { W: [b[0], .4], S: [b[0], .8], N: [0, 0] }[side] || [b[0], .5], inn = (x, z) => Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) - 75; let best = null, bs = 1e9;
-  for (const e of ROADS.edges) { if (e.cls > 4 || !e.main || e.off) continue; for (let i = 0; i + 1 < e.s.length; i++) { const u = inn(e.p[i * 2], e.p[i * 2 + 1]), v = inn(e.p[i * 2 + 2], e.p[i * 2 + 3]); if ((u > 0) === (v > 0) || e.ow && v < 0) continue; const t = u / (u - v), x = lerp(e.p[i * 2], e.p[i * 2 + 2], t), z = lerp(e.p[i * 2 + 1], e.p[i * 2 + 3], t); if (x > b[2] - 300) continue; const s = Math.hypot(x - want[0], z - lerp(b[1], b[3], want[1])) / 900 + e.cls * .5; if (s < bs) { bs = s; best = { e, i, x, z, k: v > 0 ? 1 : -1 }; } } }
+  const b = META.databox, want = { W: [b[0], .42], S: [b[0], .8], N: [0, 0] }[side] || [b[0], .5], inn = (x, z) => Math.min(x - b[0], b[2] - x, z - b[1], b[3] - z) - 75; let best = null, bs = 1e9;
+  for (const e of ROADS.edges) { if (e.cls > 4 || !e.main || e.off) continue; for (let i = 0; i + 1 < e.s.length; i++) { const u = inn(e.p[i * 2], e.p[i * 2 + 1]), v = inn(e.p[i * 2 + 2], e.p[i * 2 + 3]); if ((u > 0) === (v > 0) || e.ow && v < 0) continue; const t = u / (u - v), x = lerp(e.p[i * 2], e.p[i * 2 + 2], t), z = lerp(e.p[i * 2 + 1], e.p[i * 2 + 3], t); if (x > b[2] - 300) continue; const s = Math.hypot(x - want[0], z - lerp(b[1], b[3], want[1])) / 900 + e.cls * .5 + (() => { const ux = e.p[i * 2 + 2] - e.p[i * 2], uz = e.p[i * 2 + 3] - e.p[i * 2 + 1], side = Math.min(Math.abs(x - b[0]), Math.abs(b[2] - x)) < Math.min(Math.abs(z - b[1]), Math.abs(b[3] - z)); return (1 - Math.abs(side ? ux : uz) / (Math.hypot(ux, uz) || 1)) * 4; })(); if (s < bs) { bs = s; best = { e, i, x, z, k: v > 0 ? 1 : -1 }; } } }
   if (!best) return null; const { e, i, k } = best; let dx = (e.p[i * 2 + 2] - e.p[i * 2]) * k, dz = (e.p[i * 2 + 3] - e.p[i * 2 + 1]) * k; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const o = laneOf(e); return { x: best.x - dz * o, z: best.z + dx * o, yaw: Math.atan2(dx, dz) };
 }
 /* length and time of the way to a place, shown when it is chosen on the map */
@@ -3098,7 +3154,7 @@ async function goWorld(to, spawn, after) {
     let c = null; if (next !== 'city') { await regWorld(); for (const q of [...REG.ctx.values()]) if (q !== REG.cur && q.id !== next) regDrop(q); c = await regGet(next, v => progress(v, 'Yol xəritəsi yüklənir')); azPools(); }
     clearGoal(); for (const w of WRECK.list) freeWreck(w); WRECK.list.length = 0; for (const q of cars) { freeWreck(q); q.on = false; } for (const p of peds) p.on = false; resetStream();
     if (Az.on !== !!c) { for (const m of matPool) m.dispose(); matPool.length = 0; } const old = azGrab(); if (Az.on) { Object.assign(REG.cur, old); regShow(REG.cur, false); } else { Az.st.city = old; for (const o of Az.farObj.city) o.visible = false; for (const e of lmGroups) { e.low.visible = false; if (e.high) e.high.visible = false; } }
-    Az.on = !!c; gU.uAz.value = +Az.on; if (!c) { azApply(Az.st.city); for (const o of Az.farObj.city) o.visible = true; for (const k in Az.pools) Az.pools[k].end(); const B = Az.boards; B.front.visible = false; B.back.end(); B.posts.end(); } else azApply(c); azSigns(); if (c) regEnter(c);
+    Az.on = !!c; gU.uAz.value = +Az.on; if (!c) { azApply(Az.st.city); for (const o of Az.farObj.city) o.visible = true; farT = 0; for (const k in Az.pools) Az.pools[k].end(); const B = Az.boards; B.front.visible = false; B.back.end(); B.posts.end(); } else azApply(c); azSigns(); if (c) regEnter(c);
     gCom.uCentre.value.set(...(c ? [0, 0, 0, 0] : [-2000, -700, 700, 1500])); labels = null; setTime(opt.time); sea.scale.setScalar(c ? 1.9 : 1); sea.position.x = sea.position.z = 0; Az.ui(); fillCount(); Az.land = c ? azLand() : 'AZ';
     const s = typeof spawn === 'function' ? spawn() : spawn; if (s) placeAt(s.x, s.z, s.yaw); else resetToRoad(0, 0); Cam.snap = true;
     const t0 = performance.now(); for (;;) { stream(P.x, P.z, Math.sin(P.yaw), Math.cos(P.yaw), .2, true); if (!pending.size && !ready.length || performance.now() - t0 > 60000) break; await new Promise(r => setTimeout(r, 12)); progress(.82 + .16 * Math.min(1, Tiles.size / 26), 'Yol açılır'); }
@@ -3114,7 +3170,7 @@ function azCaptions(id) { for (const l of META.lines) for (const [, km, t] of l.
 function azTick(dt) {
   if (Az.busy) return; if (Nav.pts && !(Az.on && Nav.goal?.name === 'Bakı')) { Az.gateT = 8; return; } Az.gateT = (Az.gateT || 0) - dt; if (Az.gateT > 0) return;
   if (Az.on) { if (REG.cur.id !== 'az') return; const t = META.towns[0], d = Math.hypot(P.x - t[1], P.z - t[2]); if (d < 120) goWorld(false, () => azCityGate('W'), () => hud.msg('Bakıya xoş gəldin', 3)); return; }
-  const b = META.databox, m = Math.min(P.x - b[0], b[2] - P.x, P.z - b[1], b[3] - P.z); if (m > 48 || P.x > b[2] - 200 && P.z > 0) return; const fx = Math.sin(P.yaw) * Math.sign(P.v || 1), fz = Math.cos(P.yaw) * Math.sign(P.v || 1); if (Math.max(P.x - b[0] === m ? -fx : -1, b[2] - P.x === m ? fx : -1, P.z - b[1] === m ? -fz : -1, b[3] - P.z === m ? fz : -1) < .5) return; const n = nearestRoad(P.x, P.z, 14, 4); if (!n) return; const north = P.z - b[1] < 60 || b[2] - P.x < 60, line = north ? 'M1' : P.z > 600 ? 'M2' : 'M4'; goWorld(true, () => azExit('Bakı', line), () => hud.card(line + ' magistralı', 'Bakıdan çıxdın. Xəritədə şəhər seç və yola düş.'));
+  const b = META.databox, m = Math.min(P.x - b[0], b[2] - P.x, P.z - b[1], b[3] - P.z); if (m > 48) return; const fx = Math.sin(P.yaw) * Math.sign(P.v || 1), fz = Math.cos(P.yaw) * Math.sign(P.v || 1); if (Math.max(P.x - b[0] === m ? -fx : -1, b[2] - P.x === m ? fx : -1, P.z - b[1] === m ? -fz : -1, b[3] - P.z === m ? fz : -1) < .3) return; const n = nearestRoad(P.x, P.z, 14, 4); if (!n) return; const north = P.z - b[1] < 60 || b[2] - P.x < 60, line = north ? 'M1' : P.z > 600 ? 'M2' : 'M4'; goWorld(true, () => azExit('Bakı', line), () => hud.card(line + ' magistralı', 'Bakıdan çıxdın. Xəritədə şəhər seç və yola düş.'));
 }
 hooks.on('tick', azTick); hooks.on('tick', regTick);
 /* leave from the menu: the country opens on its map with Gəncə chosen */
@@ -3337,7 +3393,8 @@ function bayMap() {
   for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { rel(i, j, 1, 0, 16); rel(i, j, 0, 1, 16); rel(i, j, 1, 1, 22.6); rel(i, j, -1, 1, 22.6); }
   const B = new Uint8Array(nx * nz); for (let i = 0; i < nx * nz; i++) B[i] = Math.min(255, D[i] * .5);
   /* land well away from the sea: a park pond shows the sheet of water below it there, and has no surf */
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (W_[j * nx + i]) continue; let wet = false; for (let b = -3; b <= 3 && !wet; b++) for (let a = -3; a <= 3 && !wet; a++) { const x = i + a, y = j + b; wet = x >= 0 && y >= 0 && x < nx && y < nz && W_[y * nx + x] === 1; } if (!wet) B[j * nx + i] = 70; } const BL = new Uint8Array(nx * nz * 2); for (let i = 0; i < nx * nz; i++) { BL[i * 2] = B[i]; BL[i * 2 + 1] = W_[i] ? 0 : 255; } const t = new THREE.DataTexture(BL, nx, nz, THREE.RGFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const V = new Uint8Array(nx * nz), U = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0, k = -9; i < nx + 3; i++) { if (i < nx && W_[j * nx + i]) k = i; if (i >= 3 && i - k <= 6) U[j * nx + i - 3] = 1; } for (let i = 0; i < nx; i++) for (let j = 0, k = -9; j < nz + 3; j++) { if (j < nz && U[j * nx + i]) k = j; if (j >= 3 && j - k <= 6) V[(j - 3) * nx + i] = 1; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (W_[j * nx + i]) continue; if (!V[j * nx + i]) B[j * nx + i] = 70; } const BL = new Uint8Array(nx * nz * 2); for (let i = 0; i < nx * nz; i++) { BL[i * 2] = B[i]; BL[i * 2 + 1] = W_[i] ? 0 : 255; } const t = new THREE.DataTexture(BL, nx, nz, THREE.RGFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   REEL.sdf = { nx, nz, x0, z0, D }; REEL.shore.value = t; REEL.so.value.set(x0, z0, 1 / (nx * 16), 1 / (nz * 16)); REEL.base.value = 1;
 }
 const shoreD = (x, z) => { const s = REEL.sdf, i = Math.floor((x - s.x0) / 16), j = Math.floor((z - s.z0) / 16); return i < 0 || j < 0 || i >= s.nx || j >= s.nz ? 999 : s.D[j * s.nx + i]; };
@@ -3693,7 +3750,7 @@ try {
   await Promise.all([loadData(), loadTex(), document.fonts.load('800 40px SC', 'Əşğ').catch(() => {})]);
   await progress(.3, 'Səma rənglənir'); buildSky(); setupSun(); setTime(opt.time); wxStart();
   await progress(.4, 'Fasadlar çəkilir'); buildFacades(Q.tex === 256 ? 128 : 256); makeMats(); buildSea();
-  await progress(.55, 'Məhəllələr qurulur'); const replaced = await loadLandmarks(); buildGraph(); buildBaseMap(); await startWorker(replaced, addFar); worker.postMessage({ type: 'far' });
+  await progress(.55, 'Məhəllələr qurulur'); const replaced = await loadLandmarks(); buildGraph(); buildBaseMap(); await startWorker(replaced, addFar); worker.postMessage({ type: 'far' }); { const s = store.get('pos', null), c = META.core; if (Array.isArray(s) && (s[0] < c[0] + 900 || s[0] > c[2] - 900 || s[1] < c[1] + 900 || s[1] > c[3] - 900)) loadMore(); else setTimeout(loadMore, touchMode ? 9000 : 3000); }
   await progress(.68, 'Küçə avadanlığı hazırlanır'); buildProps(); buildGrass(); buildDetails(); buildHero(); buildTraffic(); buildDamage(); buildPeds(); buildRouteMesh(); buildLandmarks(); buildPost(); envMats.push(CARMAT, HEROB, CARB); streetOn(); setCar(opt.car); setPaint(); $('fps').hidden = !opt.fps; showCar(); syncOpts(); Full.ui(); resize(); addEventListener('resize', resize);
   setLandmarkNight(TM.night ? 1 : opt.time === 'sunset' ? .45 : 0);
   const start = store.get('pos', null), b = META.databox;
