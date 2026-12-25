@@ -1266,9 +1266,15 @@ function drapeGroup(g, l, y0) {
     for (const m of [o.material].flat()) { if (done.has(m)) continue; done.add(m); const prev = m.onBeforeCompile, key = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); patch(sh); }; m.customProgramCacheKey = () => key.call(m) + 'drape'; } });
 }
 let lmNightK = 0;
+/* far models: stone, plaster and metal parts become one mesh, so one draw call instead of three */
+function joinFar(g) {
+  const L = g.children.filter(o => o.isMesh && !o.isInstancedMesh && /^(plain|stone|metal|rubble)$/.test(o.name) && o.geometry.index && o.geometry.attributes.color && !o.children.length && o.position.lengthSq() === 0 && o.quaternion.w === 1), base = L.find(o => o.name === 'plain') || L[0]; if (L.length < 2) return;
+  const G = new BufferGeometry(), I = []; let n = 0; for (const m of L) { for (const i of m.geometry.index.array) I.push(i + n); n += m.geometry.attributes.position.count; } for (const [k, d] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const A = new Float32Array(n * d); let o = 0; for (const m of L) { A.set(m.geometry.attributes[k].array, o); o += m.geometry.attributes[k].array.length; } G.setAttribute(k, new BufferAttribute(A, d)); } G.setIndex(I); G.computeBoundingSphere(); G.computeBoundingBox(); for (const m of L) { m.geometry.dispose(); if (m !== base) g.remove(m); } base.geometry = G;
+}
 function buildLM(l, quality) {
   const y0 = Math.max(0, groundH(l.x, l.z)); let g;
   try { g = l.build(THREE, quality, { textures: lmTex || undefined, y0, ground: (x, z) => groundH(l.x + x, l.z + z) - y0 }); } catch (e) { console.warn('landmark', l.id, e.message); return null; }
+  if (quality === 'low' && !DRAPE[l.id]) joinFar(g);
   g.position.set(l.x, y0, l.z); g.updateMatrixWorld(true); if (l.id === 'qala-divarlari') drapeGroup(g, l, y0);
   g.traverse(o => { if (['flag', 'wheel', 'cabins'].includes(o.name)) o.userData.dyn = 1; if (o.isMesh) { o.castShadow = quality === 'high' && l.id !== 'funikulyor' && !/^(sign|fall|pool|tulips|lamp|glass)$/.test(o.name); o.receiveShadow = true; } });
   g.userData.setNight?.(lmNightK); scene.add(g); return g;
@@ -1284,7 +1290,7 @@ function setLandmarkNight(k) { lmNightK = k; for (const q of adOn.values()) q.ma
 let lmTick = 0;
 function tickLandmarks(t, px, pz) {
   let built = false;
-  for (let i = 0; i < lmGroups.length; i++) { const e = lmGroups[i], l = e.l, d = Math.hypot(l.x - px, l.z - pz), far = l.id === 'alov-qulleleri' || l.id === 'tv-qullesi' || l.id === 'bayraq-meydani' || l.id === 'serr-carxi' && d < 3200 || l.far;
+  for (let i = 0; i < lmGroups.length; i++) { const e = lmGroups[i], l = e.l, d = Math.hypot(l.x - px, l.z - pz), far = l.id === 'alov-qulleleri' || l.id === 'tv-qullesi' || l.id === 'bayraq-meydani' || l.id === 'serr-carxi' && d < 3200 || !!l.far;
     if (tier > 0 && !e.high && d < (e.far1 || 420) && !built) { e.high = buildLM(l, 'high'); built = true; }
     const near = tier > 0 && e.high && d < (e.far1 || 420) + (e.high.visible ? 10 : -20), show = d < (l.near || (l.elm ? touchMode ? 900 : 1300 : 1700)) || far;
     if (e.high) e.high.visible = near && show; e.low.visible = !near && show; const g = near ? e.high : e.low; if (show && (d < 300 || (lmTick + i) % 4 === 0)) g.userData.update?.(t, px - l.x, pz - l.z); } if (ADS.length && lmTick % 12 === 0) tickAds(px, pz); lmTick++;
