@@ -792,6 +792,7 @@ ${az ? '' : ` /* lit shop windows spill warm light over the pavement in front of
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+mat3(viewMatrix)*vec3(gNm.x,0.,gNm.y)*gNk);')
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n radiance*=gSpec;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEmi;');
+    if (!az) s.fragmentShader = s.fragmentShader.replace('if(type==3&&dr>.05&&dp>.05) discard;', 'bool cut_=type==3&&dr>.05&&dp>.05;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n if(cut_) discard;');
     if (az) { s.fragmentShader = azGroundGLSL(s.fragmentShader); Object.assign(s.uniforms, { uMac: Az.uMac, uCovT: Az.uCovT, uShore: Az.uShore, uOrg: Az.uOrg, uTul: Az.uTul }, gLand); }
   };
   m.customProgramCacheKey = () => az ? 'groundaz' : 'ground'; return m;
