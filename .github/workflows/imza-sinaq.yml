@@ -32,4 +32,4 @@ jobs:
           $a = Go @('sinaq-parol-1'); "second signing, same key: $a"; if ($a -ne 0) { exit 1 }
           $a = Go @('sehv-parol'); "wrong password: $a"; if ($a -ne 1 -or (Test-Path "$d\qurubda-magaza.aab")) { exit 1 }
           Get-ChildItem $d, $env:QB_QOVLUQ | Select-Object Name, Length | Out-Host; if (Test-Path "$env:QB_QOVLUQ\*.tmp") { exit 1 }
-          'ALL OK'
+          'ALL OK'; exit 0
