@@ -16,6 +16,7 @@ if not defined JB if defined JAVA_HOME if exist "%JAVA_HOME%\bin\jarsigner.exe" 
 if not defined JB goto javasiz
 
 if not exist "%GIRIS%" goto faylsiz
+if exist "%TEMP%\qb-imza.txt" del "%TEMP%\qb-imza.txt"
 if exist "%ACAR%" goto imza
 
 echo.
@@ -67,6 +68,7 @@ set "KOD=3" & goto dayan
 if exist "%QB_QOVLUQ%\giris.tmp" del "%QB_QOVLUQ%\giris.tmp"
 if exist "%QB_QOVLUQ%\cixis.tmp" del "%QB_QOVLUQ%\cixis.tmp"
 echo.
+if exist "%TEMP%\qb-imza.txt" findstr /C:"rror" "%TEMP%\qb-imza.txt"
 echo  Alınmadı. Çox vaxt səbəb səhv yazılan paroldur, yenidən sına. Olmasa, bu pəncərənin şəklini mənə göndər.
 set "KOD=1" & goto dayan
 :son
