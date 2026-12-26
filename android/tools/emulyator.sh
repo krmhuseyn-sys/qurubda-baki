@@ -17,4 +17,7 @@ adb shell settings put global window_animation_scale 0; adb shell settings put g
 R=0; node $(dirname $0)/sinaq.mjs "$APK" "$OUT" || R=$?
 # the pictures go into the log as well, small, so that they can be looked at from anywhere
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 900x900 -quality 72 /tmp/$n.jpg && { echo "PIC>$n"; base64 -w 3000 /tmp/$n.jpg | sed 's/^/P64:/'; echo "PIC<$n"; }; done
+# if Android ever said "isn't responding": what the app was busy with
+adb logcat -d -b events,main,system -v time 2>/dev/null | grep -E "am_anr|ANR in|Reason: Input|Load: |% .*(qurubda|webview|system_server|surfaceflinger)" | tail -30 | cut -c1-260
+adb root >/dev/null 2>&1 && sleep 4 && adb shell 'for f in $(ls /data/anr/ 2>/dev/null | head -4); do echo "== $f"; grep -E "^(Subject|Cmd line)" /data/anr/$f | head -3; grep -A 26 "\"main\" prio" /data/anr/$f | head -30; grep -A 14 "\"RenderThread\"" /data/anr/$f | head -18; done' || true
 echo "LOGCAT"; tail -80 $OUT/logcat.txt; adb emu kill >/dev/null 2>&1 || true; exit $R

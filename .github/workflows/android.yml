@@ -10,9 +10,16 @@ permissions:
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { api: [36, 29] } }   # the newest Android fully; an old one whose web engine was never updated
+    strategy:
+      fail-fast: false
+      matrix:
+        include:   # the newest Android in two halves; an old one whose web engine was never updated
+          - { name: yeni-1, api: 36, main: true, parts: start drive back away turn keep }
+          - { name: yeni-2, api: 36, parts: start links base offline fps crash }
+          - { name: kohne, api: 29, parts: old }
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -24,13 +31,13 @@ jobs:
           ls -l *.apk *.aab; sha256sum *.apk *.aab
           "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging qurubda-sinaq.apk | grep -v "^application-label-" | head -40
       - uses: actions/upload-artifact@v7
-        if: matrix.api == 36
+        if: matrix.main
         with: { path: android/qurubda-sinaq.apk, archive: false, retention-days: 30 }
       - uses: actions/upload-artifact@v7
-        if: matrix.api == 36
+        if: matrix.main
         with: { path: android/qurubda-magaza-imzasiz.aab, archive: false, retention-days: 30 }
       - name: Lint
-        if: matrix.api == 36
+        if: matrix.main
         working-directory: android
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -39,8 +46,8 @@ jobs:
       - name: Emulator
         if: ${{ !cancelled() }}
         timeout-minutes: 40
-        env: { PARTS: "${{ matrix.api == 36 && 'start drive back away turn keep links base offline fps crash' || 'old' }}" }
+        env: { PARTS: '${{ matrix.parts }}' }
         run: bash android/tools/emulyator.sh ${{ matrix.api }} android/qurubda-sinaq.apk "$RUNNER_TEMP/sekiller"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
-        with: { name: 'emulyator-${{ matrix.api }}', path: '${{ runner.temp }}/sekiller', if-no-files-found: ignore, retention-days: 14 }
+        with: { name: 'emulyator-${{ matrix.name }}', path: '${{ runner.temp }}/sekiller', if-no-files-found: ignore, retention-days: 14 }

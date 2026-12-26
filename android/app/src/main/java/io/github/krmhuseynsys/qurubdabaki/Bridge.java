@@ -6,10 +6,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.PowerManager;
+import android.util.AtomicFile;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /** The few things that a page inside an app can't do by itself. Called from android.js as window.QBAndroid. */
 final class Bridge {
@@ -36,6 +42,27 @@ final class Bridge {
 
     /** asks for the fastest refresh rate of the screen ("120 FPS"), or gives the choice back to the phone */
     @JavascriptInterface public void fastScreen(boolean on) { app.runOnUiThread(() -> app.fastScreen(on)); }
+
+    /**
+     * The saved game, kept by the app as well. The web view writes its own storage to disk late, sometimes a minute late,
+     * and a game that is swiped away at once would lose that minute. AtomicFile: the old copy stays until the new one is whole.
+     */
+    @JavascriptInterface public synchronized void keep(String json) {
+        if (json == null || json.length() > 2_000_000) return;
+        AtomicFile f = copy();
+        FileOutputStream o = null;
+        try {
+            o = f.startWrite();
+            o.write(json.getBytes(StandardCharsets.UTF_8));
+            f.finishWrite(o);
+        } catch (IOException e) { if (o != null) f.failWrite(o); }
+    }
+
+    @JavascriptInterface public synchronized String kept() {
+        try { return new String(copy().readFully(), StandardCharsets.UTF_8); } catch (IOException e) { return ""; }
+    }
+
+    private AtomicFile copy() { return new AtomicFile(new File(app.getFilesDir(), "oyun.json")); }
 
     /** the phone, for the FPS report. No serial number, no account, nothing that names the person */
     @JavascriptInterface public String phone() {

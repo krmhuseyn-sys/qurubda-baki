@@ -1,9 +1,17 @@
 /* What the game needs when it runs inside the Android app. Loaded before the game itself (tools/site.py puts it into the page); on the web this file does not exist.
-   1 what the page asks of the phone, 2 back button, coming and going, screen, 3 FPS test */
+   0 the saved game kept twice, 1 what the page asks of the phone, 2 back button, coming and going, screen, 3 FPS test */
 (() => {
   const A = window.QBAndroid; if (!A) return;
   const $ = id => document.getElementById(id), g = () => window.__game, mode = () => g() ? g().G.mode : 'load', def = (o, k, v) => { try { Object.defineProperty(o, k, { configurable: true, value: v }); } catch (e) {} };
   const phone = () => { try { return JSON.parse(A.phone()); } catch (e) { return {}; } };
+
+  /* ---------- 0. the saved game, kept by the app as well ----------
+     The web view writes localStorage to disk late; the app writes its copy at once. The newer of the two counts at the next start ("qb.t": when the last copy was made). */
+  const L = window.localStorage; let last = '';
+  const all = () => { const v = {}; let n = 0; for (let i = 0; i < L.length; i++) { const k = L.key(i); if (k.startsWith('bs.')) { v[k] = L.getItem(k); n++; } } return n ? v : null; };
+  try { const c = JSON.parse(A.kept() || 'null'); if (c && c.v && c.t > +(L.getItem('qb.t') || 0)) { for (const k of Object.keys(all() || {})) if (!(k in c.v)) L.removeItem(k); for (const k in c.v) L.setItem(k, c.v[k]); L.setItem('qb.t', c.t); } } catch (e) {}
+  const keep = () => { try { const v = all(), s = JSON.stringify(v); if (!v || s === last) return; last = s; const t = Date.now(); L.setItem('qb.t', t); A.keep(JSON.stringify({ t, v })); } catch (e) {} };
+  addEventListener('visibilitychange', () => { if (document.hidden) keep(); }); addEventListener('pagehide', keep); setInterval(keep, 20000);   /* on the window: after the game's own listeners, which save first */
 
   /* in the test file everything is open from the start, as on the private test page; the switch "Levelsiz sınaq" in the menu turns levels on */
   if (phone().sinaq) try { if (localStorage.getItem('bs.sinaq') === null) localStorage.setItem('bs.sinaq', '1'); } catch (e) {}
