@@ -9,13 +9,14 @@ A free 3D driving game for the browser. The whole of Baku has its real streets; 
 - **Telefon:** sol tərəfdə sükan, sağ tərəfdə qaz və əyləc. **Phone:** steer on the left, gas and brake on the right.
 - **Kompüter / Computer:** W A S D və ya oxlar / or the arrow keys. F: tam ekran / full screen. Z, X, H: dönmə işıqları / turn signals. G: maşının kameraları / the car's cameras.
 - **Levellər / Levels:** sürdüyün kilometrlər maşınları və ölkələri açır. Biletlər və hissələr yalnız oyun pulu ilədir, əsl pulla heç nə satılmır. Kilometres that you drive open cars and countries. Tickets and parts cost game money only; nothing is sold for real money.
+- **Ləqəb, rekordlar, dostlar / Nickname, records, friends:** istəyə bağlıdır. Ləqəb seçəndən sonra vaxtların, dostların maşınları və oyunun yaddaşı bazada (Supabase, Frankfurt) saxlanır, ləqəbsiz bazaya heç nə yazılmır. Optional: your times, group and saved game are kept in a database (Supabase, Frankfurt) only after you choose a nickname; without one nothing about you is stored. [Məxfilik / Privacy](mexfilik.html).
 - **Ana ekran / Home screen:** Android-də Chrome təklif edəndə baş səhifədə **Ana ekrana qoy** düyməsi çıxır, iPhone-da isə Paylaş menyusundan əlavə olunur. Chrome on Android offers a button on the start page; on iPhone use the Share menu.
 - Tikilməli heç nə yoxdur, istənilən sadə veb server kifayətdir. No build step, any plain web server will do: `python3 -m http.server`, then open the address it prints.
 
 ## Files
 
 - `index.html`: the game. `worker.js`: builds the city in the background; its number work is Rust compiled to WebAssembly, packed inside the file, with a JavaScript way back.
-- `parts.js`: switches of the additions (120 FPS mode, nature, ground, weather, sounds, radio, new sea, light, famous places, corner shadows, green yards, street life). Set one to `false` and it is gone, nothing else has to change. / Əlavələrin açarı: birini `false` et, o hissə oyundan çıxır.
+- `parts.js`: switches of the additions (120 FPS mode, nature, ground, weather, sounds, radio, new sea, light, famous places, corner shadows, green yards, street life, online part). Set one to `false` and it is gone, nothing else has to change. / Əlavələrin açarı: birini `false` et, o hissə oyundan çıxır.
 - `nat/`, `ground/`, `sky/`, `snd/`, `radio/`: the files of these additions, each with its `CREDITS.txt`.
 - `landmarks.js`: the sights of Baku. `elmler.js`, `merkez.js`, `bulvar.js`, `rayon.js`: more places (Elmlər, Heydər Əliyev Centre, station, stadium, Fountains Square, theatres, boulevard, metro entrances, Crystal Hall and others). `uzaq.js`: places of the outer districts (Olympic Stadium, gymnastics arena, Bibi-Heybat mosque, an oil field, metro entrances). `adlar.js`: names of public buildings for their boards. Positions, names and outlines from the map data below, no emblem or logo is drawn. `data/`: map data of Baku; files ending in `2` hold the districts around the centre. `reg/`: the roads outside Baku, one file for each region.
 - `app/`: icons and manifest for the home screen. `tex/`, `lmtex/`: surfaces and sky. `fonts/`, `vendor/`: font, 3D engine and their licences.

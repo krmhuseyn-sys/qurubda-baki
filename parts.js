@@ -38,4 +38,7 @@ window.PARTS = {
   // people on squares and in parks, pigeons
   life: true,
 
+  // nicknames, records, friends on the road, saved game: needs the internet (project qurubda-baki at Supabase)
+  baza: true,
+
 };

@@ -4506,6 +4506,327 @@ hooks.on('tick', dt => {
 /* the glow round the lamps, only on the side that signals */
 { const f = poseLife; poseLife = function () { if (SIG.lit && VEH.haz) { const h = CAR.d, s = SIG.k; if (s === 3) VEH.haz.set(VIEW.x, VIEW.y, VIEW.z, VIEW.yaw, h.W, h.ty * .96, h.L); else { const e = (s === 1 ? 1 : -1) * h.W * .5; VEH.haz.set(VIEW.x + Math.cos(VIEW.yaw) * e, VIEW.y, VIEW.z - Math.sin(VIEW.yaw) * e, VIEW.yaw, .001, h.ty * .96, h.L); } } f(); }; }
 window.__sig = { SIG, setSig };
+/* >>> baza */
+/* ---------- 9o. online: a nickname, and the best time to every town (database: Supabase, see qurubda-baki/baza).
+   Only wraps functions of the other parts, so it can be left out of build.sh. Without internet, with the database asleep or on a page that may not reach it, the game goes on as before.
+   Everything that comes from outside is put on the screen as text, never as HTML. ---------- */
+
+/* 1. the addresses, all in this one place. The key is the public one, made to stand in a page: it only opens the checked qb_ functions */
+const ONL = { url: 'https://asuinssqzubrdkvbzpgs.supabase.co', key: 'sb_publishable_pgDOO8SmCRaaSPqOcloyAw_VPESAugj', home: 'https://krmhuseyn-sys.github.io/qurubda-baki/', ms: 7000, pen: 10000,
+  google: false }; /* true only after Google is set up in the Supabase dashboard (baza/GOOGLE.md) */
+/* a page inside Claude may not ask other addresses: there nothing is asked at all */
+const onlOn = !window.claude && !(window.PARTS && window.PARTS.baza === false) && !/[?&]baza=0/.test(location.search) && !!(window.crypto && crypto.subtle) && (() => { try { localStorage.setItem('bs.t', '1'); localStorage.removeItem('bs.t'); return true; } catch (e) { return false; } })();
+
+/* 2. one call to the database: { v: answer } or { net: 1 } when it did not come. After a failure it is left in peace for a while: 20 s, then twice as long each time, 10 min at most; soft = the caller keeps its own pause */
+const Net = { bad: 0, until: 0,
+  async call(fn, body, now, soft, jwt) {
+    if (!onlOn || !now && performance.now() < this.until) return { net: 1 }; const a = new AbortController(), t = setTimeout(() => a.abort(), ONL.ms);
+    try { const r = await fetch(ONL.url + (fn[0] === '/' ? fn : '/rest/v1/rpc/' + fn), { method: 'POST', headers: { apikey: ONL.key, 'content-type': 'application/json', ...(jwt ? { authorization: 'Bearer ' + jwt } : {}) }, body: JSON.stringify(body), signal: a.signal, cache: 'no-store', keepalive: document.hidden, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) throw new Error('baza ' + r.status); const v = r.status === 204 ? {} : await r.json(); this.bad = 0; this.until = 0; return { v }; }
+    catch (e) { if (!soft) this.until = performance.now() + Math.min(600000, 20000 * 2 ** this.bad++); return { net: 1 }; } finally { clearTimeout(t); }
+  } };
+
+/* 3. who plays: a code of 16 letters made on this phone. The key for the database is worked out from it; the database keeps only a hash of that key */
+const Me = { kod: '', key: '', ad: '',
+  ABC: '0123456789ABCDEFGHJKMNPQRSTVWXYZ',
+  fix: s => String(s).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V').replace(/[^0-9A-Z]/g, ''),
+  good: s => /^[0-9A-HJKMNP-TV-Z]{16}$/.test(s),
+  fresh() { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => this.ABC[b & 31]).join(''); },
+  async use(kod) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('qurubda-baki|1|' + kod))); this.kod = kod; this.key = [...h].map(b => b.toString(16).padStart(2, '0')).join(''); },
+  async load() { const k = store.get('kod', ''); if (typeof k === 'string' && this.good(k)) await this.use(k); const a = store.get('ad', ''); this.ad = this.kod && typeof a === 'string' ? a.slice(0, 14) : ''; },
+  /* the database does not know this key (any more): the player is without a nickname again */
+  lost() { this.ad = ''; store.set('ad', ''); for (const q of onlExt) if (q.lost) q.lost(); onlUi(); },
+  async name(ad) { if (!this.kod) { const k = this.fresh(); store.set('kod', k); await this.use(k); } const r = await Net.call('qb_ad', { p_token: this.key, p_ad: ad }, 1); if (r.net) return 'net'; if (r.v && r.v.ad === ad) { this.ad = ad; store.set('ad', ad); onlUi(); return ''; } return r.v && r.v.sehv || 'net'; } };
+const onlReady = onlOn ? Me.load().catch(() => {}) : Promise.resolve();
+
+/* 4. words */
+const onlT = ms => { const s = Math.floor(ms / 1000), p = v => String(v).padStart(2, '0'); return s >= 3600 ? `${s / 3600 | 0} saat ${p((s % 3600) / 60 | 0)}:${p(s % 60)}` : `${s / 60 | 0}:${p(s % 60)}`; };
+const onlFrom = n => { const v = n.toLowerCase().match(/[aıouəeiöü]/g); return n + ('aıou'.includes(v ? v[v.length - 1] : 'a') ? 'dan' : 'dən'); };
+const onlSay = { tutulub: 'Bu ləqəb tutulub, başqasını seç.', ad: 'Ləqəb 2–14 hərf və ya rəqəm olsun.', olmaz: 'Bu ləqəb olmaz, başqasını seç.', cox: 'Çox tez-tez cəhd oldu, bir az sonra yoxla.', net: 'Bazaya çatmaq olmur, interneti yoxla. Oyun onsuz da işləyir.', acar: 'Alınmadı, yenidən yoxla.' };
+
+/* 5. the trip. The clock starts at the edge of the town you leave and stops at the edge of every town you reach; standing in the menu costs nothing.
+   A trip driven by the autopilot does not count. Each time the car is put back on the road ("Yola") costs 10 s; a jump of more than 400 m ends the trip.
+   A new trip begins: where your route ended, when you choose a new route in a town, or after 10 s of standing in a town without a route. */
+const Trip = { a: null, on: false, ms: 0, pen: 0, auto: false, id: 0, sent: false, seen: [], x: null, z: 0, v: 0, goal: '', still: 0, tell: 0 };
+const tripTown = (x, z, m) => { let b = null, bd = 1e18; for (const t of REG.man.towns) { const d = Math.hypot(x - t[1], z - t[2]) - t[3]; if (d < m && d < bd) { bd = d; b = t; } } return b; };
+function tripEnd() { const was = Trip.a; Trip.a = null; Trip.on = false; if (was) { fillCount(); tripKeep(); } }
+function tripArm(t) { Object.assign(Trip, { a: t, on: false, ms: 0, pen: 0, auto: false, sent: false, seen: [], still: 0 }); fillCount(); tripKeep(); }
+/* the trip lies beside the saved place of the car and is written at the same moment, so "Davam et" goes on with it */
+function tripKeep() { store.set('yol', Trip.a && Trip.on ? { a: Trip.a[0], ms: Math.round(Trip.ms), pen: Trip.pen, auto: Trip.auto, id: Trip.id, sent: Trip.sent, seen: Trip.seen, x: Trip.x, z: Trip.z, goal: Trip.goal } : null); }
+{ const f = Az.save; Az.save = () => { f(); if (Trip.on) tripKeep(); }; }
+{ const f = travel; travel = function (l) { if (Trip.a) tripEnd(); f(l); }; }   /* "Dərhal get" is no drive */
+let tripOld = store.get('yol', null);
+function tripTick(dt) {
+  if (!Az.on || !REG.man || Az.busy) { if (!Az.on && Trip.a) tripEnd(); Trip.x = null; if (!Az.on) tripOld = null; return; }
+  const x = P.x + REG.ox, z = P.z + REG.oz, T = Trip, v = Math.abs(P.v); let far = 15 + Math.max(v, T.v) * dt * 3;
+  if (tripOld) { const o = tripOld; tripOld = null; const a = o && typeof o === 'object' && REG.man.towns.find(t => t[0] === o.a); if (a && Number.isFinite(o.ms) && o.ms >= 0 && Number.isFinite(o.x) && Number.isFinite(o.z)) { Object.assign(T, { a, on: true, ms: o.ms, pen: o.pen | 0, auto: !!o.auto, id: +o.id || 0, sent: !!o.sent, seen: Array.isArray(o.seen) ? o.seen.filter(q => typeof q === 'string') : [], x: o.x, z: o.z, goal: typeof o.goal === 'string' ? o.goal : '' }); far = 400; } }
+  if (T.x !== null) { const d = Math.hypot(x - T.x, z - T.z); if (d > far) { if (d > 400 || !T.on) tripEnd(); else if (!T.auto) { T.pen++; onlMsg('+10 saniyə'); } } } T.x = x; T.z = z; T.v = v;
+  const inn = tripTown(x, z, 60), goal = Nav.goal ? Nav.goal.name || '·' : '';
+  if (goal && goal !== T.goal) { if (T.on && inn && T.goal !== goal) tripArm(inn); T.goal = goal; }
+  if (T.on) {
+    T.ms += dt * 1000; if (Nav.auto && !T.auto) { T.auto = true; tripKeep(); }
+    if (inn && inn !== T.a && Math.hypot(x - inn[1], z - inn[2]) < inn[3] + 30) tripAt(inn);
+    if (T.on && Math.hypot(x - T.a[1], z - T.a[2]) < T.a[3] + 40) tripArm(T.a);
+    T.still = inn && !Nav.goal && v < 1 ? T.still + dt : 0; if (T.on && T.still > 10 && inn !== T.a) { tripArm(inn); onlMsg('Yeni yol: ' + onlFrom(inn[0])); }
+  }
+  if (inn && (!T.a || T.on && T.auto && !Nav.auto && T.seen.includes(inn[0]))) tripArm(inn);
+  if (T.a && !T.on && !(Math.hypot(x - T.a[1], z - T.a[2]) < T.a[3] + 60)) { T.on = true; T.ms = 0; T.id = Date.now(); T.sent = !!Me.ad && !Nav.auto; if (T.sent) Que.add({ k: 'y', id: T.id, a: T.a[0], t: Date.now() }); tripKeep(); }
+  if ((T.tell -= dt) <= 0) { T.tell = 1; if (T.on && onlOn) $('count').textContent = T.auto ? onlFrom(T.a[0]) + ', avtopilot vaxtı sayılmır' : onlFrom(T.a[0]) + ' ' + onlT(T.ms + T.pen * ONL.pen); }
+}
+const onlMsg = t => { if (onlOn) hud.msg(t, 2.5); };
+/* reached a town */
+function tripAt(t) {
+  const T = Trip; if (T.seen.includes(t[0])) return; T.seen.push(t[0]); if (T.seen.length > 60) T.seen.shift(); if (!onlOn) return;
+  const all = Math.round(T.ms) + T.pen * ONL.pen, from = T.a[0], to = t[0], head = T.auto ? to : `${from} – ${to}: ${onlT(all)}`;
+  Rek.show(head, '', T.auto ? 'Avtopilotla gəldin, vaxt sayılmadı' : T.pen ? `${T.pen * 10} saniyə "Yola" cəriməsi ilə` : '');
+  if (T.sent && !T.auto && Me.ad) Que.add({ k: 'c', id: T.id, a: from, b: to, ms: Math.max(1, Math.round(T.ms)), pen: T.pen, t: Date.now(), n: Rek.n }); else Rek.ask(from, to, T.auto || Me.ad ? '' : 'Ləqəb seç, sənin vaxtın da yazılsın');
+}
+hooks.on('tick', dt => { tripTick(dt); Rek.tick(dt); });
+hooks.on('arrive', name => { if (!Az.on || !Trip.a || !REG.man) return; const t = tripTown(P.x + REG.ox, P.z + REG.oz, 60); if (!t || name && t[0] !== name) return; if (Trip.on && t !== Trip.a) tripAt(t); if (t !== Trip.a || Trip.on) tripArm(t); Trip.goal = ''; });
+
+/* 6. what waits to be sent: kept on the phone, in order, so a dead spot on the road loses nothing */
+const Que = { q: [], dead: [], busy: false, t: 0,
+  load() { const o = store.get('novbe', null); if (o && Array.isArray(o.q)) this.q = o.q.filter(e => e && (e.k === 'y' || e.k === 'c')).slice(-60); if (o && Array.isArray(o.dead)) this.dead = o.dead.slice(-20); },
+  keep() { store.set('novbe', this.q.length || this.dead.length ? { q: this.q, dead: this.dead } : null); },
+  add(e) { this.q.push(e); if (this.q.length > 60) this.q.shift(); this.keep(); this.run(); },
+  async run() {
+    if (this.busy || !this.q.length || !onlOn) return; this.busy = true;
+    try { await onlReady; while (this.q.length && Me.ad) { const e = this.q[0]; let r = null;
+      if (e.k === 'y') { const age = Date.now() - e.t; if (age >= 0 && age < 59000) { r = await Net.call('qb_yola', { p_token: Me.key, p_haradan: e.a, p_kecen: Math.min(60000, Math.max(0, Date.now() - e.t)) }); if (r.net) break; } if (!r || !r.v || r.v.sehv) { this.dead.push(e.id); if (this.dead.length > 20) this.dead.shift(); } }
+      else if (this.dead.includes(e.id)) Rek.ask(e.a, e.b, 'İnternet yolun başında yox idi, vaxt yazılmadı', e.n);
+      else { r = await Net.call('qb_catdim', { p_token: Me.key, p_haradan: e.a, p_hara: e.b, p_ms: e.ms, p_cerime: Math.min(1000, e.pen) }); if (r.net) break; Rek.answer(e, r.v); }
+      this.q.shift(); this.keep(); if (r && r.v && r.v.sehv === 'acar') { this.q = []; this.keep(); Me.lost(); } } }
+    catch (e) { console.warn('baza', e.message); } finally { this.busy = false; const l = this.q[this.q.length - 1]; if (l && l.k === 'c') Rek.late(l); }
+  } };
+Que.load(); hooks.on('tick', dt => { if ((Que.t -= dt) <= 0) { Que.t = 5; if (Que.q.length) Que.run(); } }); addEventListener('online', () => { Net.until = 0; Net.bad = 0; Que.run(); });
+
+/* 7. the card at the entrance of a town */
+document.head.insertAdjacentHTML('beforeend', `<style>
+#rek{left:50%;top:calc(17% + var(--st));transform:translate(-50%,-14px);width:max-content;max-width:min(560px,86vw);text-align:center;background:rgba(10,14,20,.84);border-top:4px solid #ffb347;border-radius:0 0 10px 10px;padding:9px 20px 11px;opacity:0;transition:opacity .3s,transform .3s} #rek.on{opacity:1;transform:translate(-50%,0)} #rek b{display:block;font-weight:800;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums} #rek p{font-size:19px;line-height:1.2;margin-top:3px} #rek small{display:block;font-size:14px;color:var(--dim);margin-top:2px} #rek p:empty,#rek small:empty{display:none} #rek.new{border-color:var(--hot)} #rek.new p{color:#ffd9a8}
+#onlb{grid-area:t;align-self:center;justify-self:end;display:flex;align-items:center;gap:8px;min-height:44px;max-width:min(210px,46vw);padding:6px 14px 6px 10px;border-radius:10px;background:rgba(10,14,20,.55)} #onlb svg{width:22px;height:22px;flex:none} #onlb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#onl{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(10,14,20,.78);padding:calc(8px + var(--st)) calc(14px + var(--sr)) calc(8px + var(--sb)) calc(14px + var(--sl))} #onl>div{width:min(520px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;background:#232c38;border-radius:14px;padding:16px 20px;display:grid;gap:10px} #onl h2{font-size:26px} #onl p{font-size:15px;line-height:1.3;color:var(--dim)} #onl .err{color:#ffc48a} #onl .err:empty{display:none} #onl a{color:var(--sea);overflow-wrap:anywhere}
+#onl form{display:flex;gap:8px} #onl input{flex:1;font:inherit;font-weight:800;font-size:20px;color:var(--ink);background:#131a22;border:2px solid rgba(251,247,241,.35);border-radius:10px;padding:7px 12px;min-height:46px;user-select:text;-webkit-user-select:text;touch-action:auto} #onl input:focus{outline:none;border-color:var(--sea)} #onl .go{font-size:18px;min-height:46px;padding:6px 18px} #onl .row{justify-content:space-between} #onl .sec{display:grid;gap:10px} #onl .sec[hidden],#onl .tabs[hidden],#onl p:empty{display:none} #onl .tabs{display:flex;gap:4px;background:#131a22;border-radius:10px;padding:4px} #onl .tabs button{flex:1;min-height:42px;border-radius:8px;font-weight:700;font-size:17px;color:var(--dim)} #onl .tabs [aria-pressed=true]{background:#3a4656;color:var(--ink)} #onl .big{font-size:17px;color:var(--ink)} #onl .lnk{color:var(--dim);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:44px;padding:0 4px}
+@media (max-height:460px) and (orientation:landscape){.touching #rek{top:calc(72px + var(--st));padding:5px 14px 7px;max-width:40vw} #rek b{font-size:18px} #rek p{font-size:15px} #rek small{font-size:12.5px} .touching #nav:not([hidden])~#rek{top:calc(94px + var(--st))} #onl>div{padding:11px 18px;gap:7px} #onl h2{font-size:22px} #onl p{font-size:14px} #onl .big{font-size:16px} #onl .sec{gap:7px} #onl .tabs button{min-height:38px}}
+@media (max-width:720px) and (orientation:portrait){#rek{top:calc(232px + var(--st));left:51.5%;width:63vw;padding:7px 10px 8px} #rek b{font-size:19px} #rek p{font-size:15px} #rek small{font-size:12.5px} #onlb{justify-self:start;transform:translateY(52px);margin-left:-10px;background:none}} @media (max-width:800px) and (orientation:landscape){#onlb{max-width:calc(100vw - 596px)}} @media (max-width:640px) and (orientation:landscape){#onlb span{display:none}}
+</style>`);
+$('hud').insertAdjacentHTML('beforeend', '<div id="rek" role="status"><b></b><p></p><small></small></div>');
+const Rek = { n: 0, t: 0, at: null, cache: new Map(),
+  put(p, s, neu) { const e = $('rek'), q = e.children; q[1].textContent = p; if (s !== undefined) q[2].textContent = s; e.classList.toggle('new', !!neu); },
+  show(h, p, s) { this.n++; this.t = 10; const e = $('rek'); e.firstChild.textContent = h; this.put(p, s); e.classList.add('on'); },
+  tick(dt) { if (this.t > 0 && (this.t -= dt) <= 0) $('rek').classList.remove('on'); },
+  open(n) { return this.t > 0 && (n === undefined || n === this.n); },
+  line: r => r ? `Bura ən tez ${onlT(r.ms)} ${r.ms < 36e5 ? 'dəqiqəyə' : ''} çatılıb (${r.ad})`.replace('  ', ' ') : '',
+  async best(a, b) { const k = a + '|' + b, c = this.cache.get(k); if (c && performance.now() - c.t < 60000) return c.v; const r = await Net.call('qb_rekordlar', { p_haradan: a, p_hara: b }); if (r.net) return null; const v = (Array.isArray(r.v) ? r.v : []).filter(q => q && typeof q.ad === 'string' && Number.isFinite(q.ms)).slice(0, 3); this.cache.set(k, { t: performance.now(), v }); return v; },
+  /* only look: nothing is written */
+  async ask(a, b, note, n = this.n) { const v = await this.best(a, b); if (!this.open(n)) return; if (!v) this.put('', 'Rekordu görmək üçün internet lazımdır'); else this.put(v[0] ? this.line(v[0]) : `Bura ${onlFrom(a)} hələ heç kim vaxt yazdırmayıb`, note || undefined); },
+  late(e) { if (this.open(e.n) && performance.now() < Net.until) this.put('', 'İnternet yoxdur, vaxtın sonra göndəriləcək'); },
+  answer(e, v) {
+    this.cache.delete(e.a + '|' + e.b); if (!v || !this.open(e.n)) return; const ms = e.ms + e.pen * ONL.pen, o = v.evvel && Number.isFinite(v.evvel.ms) ? v.evvel : null;
+    if (v.sehv) { this.ask(e.a, e.b, v.sehv === 'seher' ? 'Bu şəhər rekordlarda hələ yoxdur' : 'Vaxtın bu dəfə yazılmadı', e.n); return; }
+    if (!o) this.put(`Bura ${onlFrom(e.a)} ilk vaxtı sən yazdın!`, undefined, 1); else if (ms < o.ms) { this.put(o.sen ? `Öz rekordunu yenilədin! Əvvəlki ${onlT(o.ms)} idi` : `Yeni rekord sənindir! Əvvəlki ${onlT(o.ms)} idi (${String(o.ad)})`, undefined, 1); snd.chime(); }
+    else this.put(o.sen ? `Ən tez vaxt yenə sənindir: ${onlT(o.ms)}` : this.line({ ms: o.ms, ad: String(o.ad) }));
+  } };
+/* on the map: the best time to the chosen town from where the trip began, or from the town the car stands in */
+{ const f = selectPlace; let n = 0; selectPlace = function (l, point) { f(l, point); const m = ++n; if (!onlOn || !l || !l.town || !Az.on || !REG.man) return; const t = Trip.a || tripTown(P.x + REG.ox, P.z + REG.oz, 60); if (!t || t[0] === l.name) return;
+  Rek.best(t[0], l.name).then(v => { if (m !== n || !v || !v[0] || $('msel').hidden) return; $('mcap').textContent += ` ${onlFrom(t[0])} ən tez: ${onlT(v[0].ms)} (${v[0].ad}).`; }).catch(() => {}); }; }
+
+/* 8. the nickname */
+$('menu').querySelector('h1').insertAdjacentHTML('afterend', '<button id="onlb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.6 20c.7-4 3.7-6 7.4-6s6.700 2 7.400 6"/></svg><span></span></button>');
+$('pcred').insertAdjacentHTML('beforebegin', '<button class="alt" id="ponl">Ləqəb</button>');
+$('cred').insertAdjacentHTML('beforebegin', `<section id="onl" hidden aria-label="Ləqəb və rekordlar"><div class="scroll"><h2>Ləqəb və rekordlar</h2><div class="tabs" hidden></div>${onlOn ? `<div class="sec">
+<p id="onln"></p><div id="onlad"><form><input id="onli" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Ləqəb" placeholder="Ləqəb"><button class="go">Saxla</button></form></div><p class="err" id="onle" role="alert"></p>
+<p>Şəhərə çatanda ora ən tez kimin çatdığını görəcəksən. Ləqəbini və vaxtlarını başqa oyunçular da görür, ona görə soyadını və nömrəni yazma.</p></div>` : `<p>Rekordlar burada işləmir, çünki bu səhifə bazaya çıxa bilmir. Oyunun öz ünvanında işləyir: <a href="${ONL.home}" target="_blank" rel="noopener">${ONL.home.replace(/^https:\/\/|\/$/g, '')}</a></p>`}
+<div class="row"><button class="alt" id="onlx">Bağla</button><button class="lnk" id="onld" hidden>Məni bazadan sil</button></div></div></section>`);
+let onlThen = null;
+/* other parts put their own page into the panel: ui() redraws it, after(ad) may keep the panel open once the nickname is saved */
+const onlExt = [], onlPages = [];
+function onlPage(i) { onlPages.forEach((q, j) => { q.sec.hidden = i !== j; q.b.setAttribute('aria-pressed', i === j); }); $('onld').hidden = i > 0 || !Me.ad; $('onl').firstChild.scrollTop = 0; }
+function onlAdd(name, sec) { const b = document.createElement('button'), i = onlPages.length, T = $('onl').querySelector('.tabs'); b.textContent = name; b.onclick = () => { snd.click(); onlPage(i); }; T.append(b); if (!sec) { sec = document.createElement('div'); sec.className = 'sec'; onlPages.at(-1).sec.after(sec); } onlPages.push({ sec, b }); if (i) { T.hidden = false; $('onl').querySelector('h2').hidden = true; } onlPage(0); return sec; }
+function onlUi() { $('onlb').lastChild.textContent = Me.ad || (onlOn ? 'Ləqəb seç' : 'Rekordlar'); $('ponl').textContent = Me.ad ? onlExt.length ? 'Dostlar, yaddaş' : 'Ləqəb' : onlOn ? 'Ləqəb seç' : 'Rekordlar'; $('onld').hidden = !Me.ad || onlPages.length && onlPages[0].sec.hidden; for (const q of onlExt) q.ui(); }
+function onlOpen(then) { if (onlOn) onlPage(0); onlThen = typeof then === 'function' ? then : null; keys.clear(); if (onlOn) { $('onli').value = Me.ad; $('onle').textContent = ''; $('onld').textContent = 'Məni bazadan sil'; $('onld').dataset.ok = ''; } $('onlx').textContent = onlThen ? 'Ləqəbsiz davam et' : 'Bağla'; onlUi(); $('onl').hidden = false; if (onlOn && !touchMode) $('onli').focus(); }
+function onlClose() { $('onl').hidden = true; keys.clear(); if (document.activeElement) document.activeElement.blur(); const f = onlThen; onlThen = null; if (f) f(); }
+$('onlb').onclick = $('ponl').onclick = () => { snd.init(); snd.click(); onlOpen(); }; $('onlx').onclick = () => { snd.click(); onlClose(); };
+for (const t of ['keydown', 'keyup']) $('onl').addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.code === 'Escape') onlClose(); });
+if (onlOn) {
+  let busy = false; $('onl').querySelector('form').addEventListener('submit', async e => { e.preventDefault(); if (busy) return; const ad = $('onli').value.normalize('NFC').replace(/\s+/g, ' ').trim(), E = $('onle'); if (ad && ad === Me.ad) { onlClose(); return; } if (!/^[A-Za-z0-9ƏəĞğİıÖöÜüŞşÇç]+([ _-][A-Za-z0-9ƏəĞğİıÖöÜüŞşÇç]+)*$/.test(ad) || ad.length < 2) { E.textContent = onlSay.ad; return; } busy = true; E.textContent = 'Yoxlanılır'; const r = await Me.name(ad).catch(() => 'net'); busy = false; if (r) E.textContent = onlSay[r] || onlSay.acar; else { E.textContent = ''; snd.click(); if (onlExt.some(q => q.after && q.after(ad))) return; onlClose(); Full.say('Ləqəbin: ' + ad); } });
+  $('onld').onclick = async () => { const b = $('onld'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Ləqəbin və bütün vaxtların silinsin? Bas, silinsin'; return; } b.dataset.ok = ''; b.textContent = 'Silinir'; const r = await Net.call('qb_sil', { p_token: Me.key }, 1); if (r.net) { b.textContent = 'Məni bazadan sil'; $('onle').textContent = onlSay.net; return; } Que.q = []; Que.dead = []; Que.keep(); Trip.sent = false; store.set('kod', ''); Me.kod = Me.key = ''; Me.lost(); $('onli').value = ''; $('onle').textContent = 'Silindi. Bazada səndən heç nə qalmadı.'; };
+  /* asked once, before the first trip into the country; "Ləqəbsiz davam et" is an answer too */
+  const once = f => function (...a) { if (Me.ad || Az.on || store.get('adsor', 0)) return f(...a); store.set('adsor', 1); onlOpen(() => f(...a)); };
+  azLeave = once(azLeave); azResume = once(azResume);
+}
+if (onlOn) onlAdd('Ləqəb', $('onl').querySelector('.sec')); onlUi(); onlReady.then(() => { onlUi(); Que.run(); });
+/* ---------- 9u. friends on the road: a group joined by a link, the cars of its members live (needs 9o.js; server side in baza/sql/04_canli.sql).
+   Only members of the same group see each other. A place lives 30 s on the server and is never kept. Friends' cars are only seen: nobody can push or block another player.
+   Can be left out of build.sh. ---------- */
+const Dst = { kod: '', in: false, own: false, list: [], fr: new Map(), pend: '', err: '', next: 0, busy: false, bad: 0, rtt: .3, yaw: null, w: 0, tw: 0, tags: [], say: 0,
+  LIVE: 30, SEE: 900, /* seconds a place is good for, metres in which the car itself is drawn */
+  good: s => typeof s === 'string' && /^[0-9A-HJKMNP-TV-Z]{10}$/.test(s),
+  link() { return location.origin + location.pathname + '?d=' + this.kod; },
+  keep() { store.set('qrup', this.in ? { kod: this.kod } : null); },
+  put(v) { this.in = Array.isArray(v.uzv); this.own = !!v.sahib; this.list = this.in ? v.uzv.filter(q => q && typeof q.ad === 'string').slice(0, 16) : []; if (v.kod && this.good(v.kod)) this.kod = v.kod; if (!this.in) { this.kod = ''; this.fr.clear(); } this.next = 0; this.keep(); this.ui(); },
+  async act(is, val) { if (this.busy2 || !Me.ad) return false; this.busy2 = true; this.err = 'Gözlə'; this.ui(); const r = await Net.call('qb_qrup', { p_token: Me.key, p_is: is, p_deyer: val ?? null }, 1); this.busy2 = false; this.err = '';
+    if (r.net) this.err = onlSay.net; else if (r.v && r.v.sehv) { this.err = { kod: 'Bu link artıq işləmir, dostundan yenisini istə.', dolu: 'Bu qrup doludur, 16 nəfərdən çox olmur.', sahib: 'Bunu yalnız qrupun sahibi edə bilər.', cox: onlSay.cox }[r.v.sehv] || onlSay.acar; if (r.v.sehv === 'acar') Me.lost(); } else if (r.v) { if (is === 'gir') this.kod = val; this.put(r.v); return true; }
+    this.ui(); return false; },
+  /* 1. sending the own place and getting the others: once a second when a friend is near, every 4.5 s when nobody is */
+  async beat() {
+    const t = performance.now(), mode = G.mode; if (!Az.busy && !G.loading) { const y = P.yaw, dt = (t - this.tw) / 1000; if (this.yaw !== null && dt > .05 && dt < 1) this.w += (clamp(wrapA(y - this.yaw) / dt, -3, 3) - this.w) * .5; this.yaw = y; this.tw = t; }
+    if (!this.in || !Me.ad || this.busy || t < this.next || document.hidden || mode === 'menu' || G.loading || Az.busy || t < Net.until) return; this.busy = true;
+    try { const go = mode === 'play', r = await Net.call('qb_canli', { p_token: Me.key, p_yer: Az.on ? 0 : 1, p_x: Math.round((P.x + (Az.on ? REG.ox : 0)) * 10), p_z: Math.round((P.z + (Az.on ? REG.oz : 0)) * 10), p_yaw: Math.round(wrapA(P.yaw) * 100), p_v: go ? Math.round(clamp(P.v, -200, 200) * 10) : 0, p_w: go ? Math.round(this.w * 100) : 0, p_masin: Math.max(0, FLEET.indexOf(CAR)), p_reng: uPaint.value.getHex() }, 0, 1), n = performance.now();
+      if (r.net) { this.next = n + Math.min(60000, 3000 * 2 ** this.bad++); return; } this.bad = 0; this.rtt += (Math.min(2, (n - t) / 1000) - this.rtt) * .3;
+      const v = r.v || {}; if (v.sehv) { this.next = n + 5000; if (v.sehv === 'qrup') { this.in = false; this.kod = ''; this.fr.clear(); this.keep(); this.ui(); onlMsg('Qrup bağlanıb'); } if (v.sehv === 'acar') Me.lost(); return; }
+      this.take(Array.isArray(v.d) ? v.d.slice(0, 15) : [], n); let near = 1e9; for (const f of this.fr.values()) if (f.yer === (Az.on ? 0 : 1)) near = Math.min(near, Math.hypot(f.x - this.X(), f.z - this.Z()));
+      this.next = n + (near < 2500 ? 850 : near < 12000 ? 2000 : 4500); if (mode === 'map' && this.fr.size) drawMap(); }
+    finally { this.busy = false; } },
+  X: () => P.x + (Az.on ? REG.ox : 0), Z: () => P.z + (Az.on ? REG.oz : 0),
+  take(d, n) { const seen = new Set(); for (const q of d) { if (!Array.isArray(q) || typeof q[0] !== 'string' || !q.slice(1, 10).every(Number.isFinite)) continue; const ad = q[0].slice(0, 14); seen.add(ad); let f = this.fr.get(ad), old = f && f.sx !== undefined; if (!f) { this.fr.set(ad, f = { ad }); if (n - this.say > 4000) { this.say = n; onlMsg(ad + ' yoldadır'); } }
+      Object.assign(f, { yer: q[1], x: q[2] / 10, z: q[3] / 10, yaw: q[4] / 100, v: q[5] / 10, w: clamp(q[6] / 100, -2, 2), m: FLEET[q[7]] || FLEET[0], at: n - q[9] - this.rtt * 500 }); if (f.r !== q[8]) { f.r = q[8]; f.c = new Color().setHex(clamp(q[8] | 0, 0, 0xffffff)); }
+      if (old) { this.at(f, n); f.ex = f.sx - f.px; f.ez = f.sz - f.pz; f.ey = wrapA(f.sy - f.py); if (f.ex * f.ex + f.ez * f.ez > 6400) f.ex = f.ez = f.ey = 0; } else { this.at(f, n); f.ex = f.ez = f.ey = 0; f.sx = f.px; f.sz = f.pz; f.sy = f.py; } }
+    for (const k of this.fr.keys()) if (!seen.has(k)) this.fr.delete(k); if (!$('onl').hidden) this.ui(); },
+  /* where the car must be now: on along its curve from the last known place, 3 s at most */
+  at(f, n) { const t = clamp((n - f.at) / 1000, 0, 3), k = Math.min(t, 1.6), w = f.v ? f.w : 0; if (Math.abs(w) > .02) { const a = f.yaw + w * k, R = f.v / w; f.px = f.x + R * (Math.cos(f.yaw) - Math.cos(a)) + Math.sin(a) * f.v * (t - k); f.pz = f.z + R * (Math.sin(a) - Math.sin(f.yaw)) + Math.cos(a) * f.v * (t - k); f.py = a; } else { f.px = f.x + Math.sin(f.yaw) * f.v * t; f.pz = f.z + Math.cos(f.yaw) * f.v * t; f.py = f.yaw; } },
+  move(dt) { const n = performance.now(), k = Math.exp(-3.2 * dt); for (const [ad, f] of this.fr) { if (n - f.at > this.LIVE * 1000 + 15000) { this.fr.delete(ad); continue; } this.at(f, n); f.ex *= k; f.ez *= k; f.ey *= k; f.sx = f.px + f.ex; f.sz = f.pz + f.ez; f.sy = f.py + f.ey; } },
+  here: f => f.yer === (Az.on ? 0 : 1),
+  /* 2. the cars stand in the pools of the street traffic */
+  draw() { const E = camera.matrixWorld.elements, cx = camera.position.x, cz = camera.position.z, ox = Az.on ? REG.ox : 0, oz = Az.on ? REG.oz : 0; for (const f of this.fr.values()) { f.d = 1e9; if (!this.here(f) || f.v && performance.now() - f.at > 7000) { f.y = undefined; continue; } /* a moving car that has not been heard of for 7 s is only a point on the map */ const x = f.lx = f.sx - ox, z = f.lz = f.sz - oz; f.d = Math.hypot(x - P.x, z - P.z); if (f.d > this.SEE) { f.y = undefined; continue; }
+      const g = surface(x, z, (f.y ?? groundH(x, z)) + .8); f.y = f.y === undefined || Math.abs(g - f.y) > 4 ? g : f.y + (g - f.y) * .35; const v = VEH[f.m.id], dx = x - cx, dz = z - cz; if (dx * -E[8] + dz * -E[10] < -8) continue;
+      tmpC.setRGB(f.c.r + 2, f.c.g, f.c.b); if (dx * dx + dz * dz < Math.max(Q.nearR * Q.nearR, 4900) && v.near.set(x, f.y, z, f.sy, 1, 1, 1, tmpC)) lean(v.near, x, f.y, z, f.sy); else v.F.set(x, f.y, z, f.sy, v.fs[0], v.fs[1], v.fs[2], tmpC); VEH.runBlob.set(x, f.y + .03, z, f.sy, v.W * 1.5, 1, v.L * 1.2);
+      if (gU.uNight.value > 0) beamOn({ x, y: f.y, z }, Math.sin(f.sy), Math.cos(f.sy), v.L / 2, v.L + 22.6); } },
+  /* 3. names over the cars, points on both maps. Text only, never HTML */
+  tag() { const box = $('dst'), on = G.mode === 'play' || G.mode === 'photo'; let n = 0; if (on) for (const f of [...this.fr.values()].filter(f => f.d < this.SEE).sort((a, b) => a.d - b.d).slice(0, 6)) { _v2.set(f.lx, f.y + VEH[f.m.id].ty + .9, f.lz).project(camera); if (_v2.z > 1 || Math.abs(_v2.x) > 1.05 || Math.abs(_v2.y) > 1.05) continue; let e = this.tags[n]; if (!e) { e = this.tags[n] = document.createElement('span'); box.append(e); } n++; const t = f.d > 60 ? `${f.ad} ${Math.round(f.d / 10) * 10} m` : f.ad; if (e.__t !== t) e.textContent = e.__t = t; e.hidden = false; e.style.transform = `translate(${((_v2.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - _v2.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; }
+    for (let i = n; i < this.tags.length; i++) this.tags[i].hidden = true; },
+  dot(g, x, y, r, ad, name) { g.fillStyle = '#54d66a'; g.strokeStyle = '#0d1a10'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#0d1a10'; g.font = `800 ${Math.round(r * 1.5)}px SC,sans-serif`; g.fillText([...ad][0].toLocaleUpperCase('az'), x, y + .5); if (name) { g.font = '800 14px SC,sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,26,14,.9)'; g.strokeText(ad, x, y + r + 11); g.fillStyle = '#c9f7cf'; g.fillText(ad, x, y + r + 11); } },
+  mini() { const S = mini.width, k = S / (260 + Math.abs(P.v) * 5), a = P.yaw - Math.PI, c = Math.cos(a), s = Math.sin(a), q = S / 200; for (const f of this.fr.values()) { if (!this.here(f) || f.sx === undefined) continue; const dx = (f.sx - this.X()) * k, dz = (f.sz - this.Z()) * k; let x = S / 2 + dx * c - dz * s, y = S * .62 + dx * s + dz * c; const ex = x - S / 2, ey = y - S / 2, l = Math.hypot(ex, ey), m = S / 2 - 9 * q; if (l > m) { x = S / 2 + ex / l * m; y = S / 2 + ey / l * m; } mg.save(); this.dot(mg, x, y, 8 * q, f.ad); mg.restore(); } },
+  map() { const c = $('mapc'), g = c.getContext('2d'), w = c.clientWidth, h = c.clientHeight; for (const f of this.fr.values()) if (this.here(f)) { const x = w / 2 + ((f.sx ?? f.x) - (Az.on ? REG.ox : 0) - MV.x) * MV.s, y = h / 2 + ((f.sz ?? f.z) - (Az.on ? REG.oz : 0) - MV.z) * MV.s; this.dot(g, x, y, 10, f.ad, 1); } },
+  where(f) { if (f.yer === 1) return 'Bakı küçələrində'; let b = null, m = 1e18; for (const t of REG.man ? REG.man.towns : []) { const d = Math.hypot(f.x - t[1], f.z - t[2]) - t[3]; if (d < m) { m = d; b = t; } } return (b ? (m < 0 ? b[0] + ' şəhərində' : b[0] + ' yaxınlığında') + ', ' : '') + (Math.abs(f.v) < .5 ? 'dayanıb' : Math.round(Math.abs(f.v) * 3.6) + ' km/saat'); },
+  /* 4. the piece in the panel */
+  ui() {
+    const box = this.sec; if (!box) return; const E = (t, c, x, f) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; if (f) { e.type = 'button'; e.onclick = () => { snd.click(); f(); }; } return e; }, L = [], pend = this.pend; $('onln').textContent = pend && !Me.ad ? 'Dostun səni birgə sürməyə çağırır. Ləqəb seç, dərhal qoşulacaqsan. Qrupdakılar ləqəbini və maşınının oyundakı yerini görəcək.' : '';
+    if (pend && Me.ad) { L.push(E('p', '', 'Dostun səni birgə sürməyə çağırır. Qoşulsan, qrupdakılar ləqəbini və maşınının oyundakı yerini görəcək.' + (this.in ? ' İndiki qrupundan çıxmış olacaqsan.' : ''))); const r = E('div', 'row'); r.append(E('button', 'go', 'Qoşul', () => this.join()), E('button', 'lnk', 'İstəmirəm', () => { this.pend = ''; this.ui(); })); L.push(r); }
+    else if (!Me.ad) L.push(E('p', '', 'Əvvəl ləqəb seç. Sonra dostlarını linklə çağırıb maşınlarını yolda canlı görə bilərsən.'));
+    else if (!this.in) { L.push(E('p', '', 'Linki dostuna göndər. O açanda bir-birinizin maşınını yolda və xəritədə canlı görəcəksiniz. Yad adam görmür.')); L.push(E('button', 'go', 'Dost çağır', async () => { if (await this.act('yarat')) this.send(); })); }
+    else { const u = E('ul'); for (const m of this.list) { const f = this.fr.get(m.ad), li = E('li', f || m.sen ? 'on' : ''), b = E('b', '', m.ad), s = E('span', '', m.sen ? 'sən' : f ? this.where(f) : m.burada ? 'yoldadır' : 'oyunda deyil'); li.append(b, s); if (this.own && !m.sen) { const x = E('button', 'lnk', 'Çıxart', () => { if (x.dataset.ok) this.act('cixart', m.ad); else { x.dataset.ok = 1; x.textContent = 'Çıxsın?'; } }); li.append(x); } u.append(li); } L.push(u);
+      const r = E('div', 'row'); if (this.kod) r.append(E('button', 'go', 'Linki göndər', () => this.send())); else if (this.own) r.append(E('button', 'go', 'Yeni link', async () => { if (await this.act('link')) this.send(); })); r.append(E('button', 'lnk', 'Qrupdan çıx', () => this.act('cix'))); L.push(r); }
+    if (this.err) L.push(E('p', 'err', this.err)); if (this.show) { const i = E('input'); i.readOnly = true; i.value = this.link(); i.setAttribute('aria-label', 'Link'); i.onfocus = () => i.select(); L.push(i); } box.replaceChildren(...L); },
+  async join() { const k = this.pend; if (await this.act('gir', k)) { this.pend = ''; this.ui(); Full.say('Qoşuldun, indi yola çıx'); } else if (this.err !== onlSay.net) { this.pend = ''; this.ui(); } },
+  async send() { const url = this.link(); this.show = false; if (navigator.share && touchMode) try { await navigator.share({ title: 'Qürubda Bakı', text: 'Qürubda Bakı, gəl birgə sürək', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); Full.say('Link kopyalandı, dostuna göndər'); } catch (e) { this.show = true; this.ui(); } },
+  after() { if (!this.pend) return false; onlPage(1); this.join(); return true; }, lost() { this.in = false; this.kod = ''; this.fr.clear(); this.keep(); }
+};
+document.head.insertAdjacentHTML('beforeend', `<style>#dst{position:fixed;inset:0;pointer-events:none;overflow:hidden} #dst span{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:15px;line-height:1.1;color:#dcffe0;background:rgba(10,26,14,.72);border-radius:7px;padding:3px 8px;font-variant-numeric:tabular-nums} #dst span[hidden]{display:none}
+#onlp{justify-items:start} #onlp .row{width:100%} #onlp ul{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:2px} #onlp li{display:flex;align-items:center;gap:8px;min-height:32px} #onlp li::before{content:'';width:9px;height:9px;border-radius:50%;background:#56616e;flex:none} #onlp li.on::before{background:#54d66a} #onlp li span{color:var(--dim);font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #onlp input{width:100%}</style>`);
+$('hud').insertAdjacentHTML('afterbegin', '<div id="dst"></div>');
+if (onlOn) {
+  onlExt.push(Dst); Dst.sec = onlAdd('Dostlar'); Dst.sec.id = 'onlp'; window.__dst = Dst; { const o = store.get('qrup', null); if (o && typeof o === 'object') { Dst.in = true; Dst.kod = Dst.good(o.kod) ? o.kod : ''; } }
+  { const u = new URL(location.href), d = Me.fix(u.searchParams.get('d') || ''); if (u.searchParams.has('d')) { u.searchParams.delete('d'); try { history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} if (Dst.good(d) && d !== Dst.kod) Dst.pend = d; } }
+  { const f = poseLife; poseLife = function () { if (Dst.fr.size) Dst.draw(); f(); }; } { const f = drawMini; drawMini = function () { f(); if (Dst.fr.size) Dst.mini(); }; } { const f = drawMapNow; drawMapNow = function () { f(); if (Dst.fr.size) Dst.map(); }; }
+  { const f = updateCam; let l = 0; updateCam = function (r, al) { const t = performance.now(); f(r, al); if (Dst.fr.size || Dst.tags.length) { camera.updateMatrixWorld(); Dst.move(clamp((t - l) / 1000, 0, .2)); if (Dst.fr.size) Dst.tag(); else for (const e of Dst.tags) e.hidden = true; } l = t; }; }
+  { const f = onlOpen; onlOpen = function (then) { Dst.show = false; Dst.err = ''; f(then); if (Dst.in && Me.ad) Net.call('qb_qrup', { p_token: Me.key, p_is: 'bax', p_deyer: null }, 1).then(r => { if (r.v && !r.v.sehv) Dst.put(r.v); }); }; }
+  setInterval(() => Dst.beat().catch(e => console.warn('dost', e.message)), 250); onlReady.then(() => { onlUi(); if (Dst.pend) { onlOpen(); if (Me.ad) onlPage(1); } });
+}
+/* ---------- 9v. the saved game on every phone (needs 9o.js; server side in baza/sql/05_yaddas.sql).
+   Levels, tickets, game money, cars, paint, seen towns and the last place go to the database under the player's key; the code of 16 letters opens them on another phone.
+   Nothing is lost silently: when two phones both went on, the player chooses, and the state not chosen stays on the server ("Əvvəlki yaddaşlar").
+   Can be left out of build.sh. ---------- */
+const Yad = { KEYS: ['lv', 'car', 'paint', 'cpaint', 'found', 'cpos', 'cname', 'pos', 'azpos', 'seen'], srv: null, busy: false, t: 60, err: '', note: '', view: '', list: null, ask: null, stop: false, wait: 0,
+  hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); },
+  /* what stands on this phone; null while the test buttons play with it */
+  off: () => { const L = window.__lv; return !!(L && L.off) || !!store.get('lv0', null); }, /* the game without levels, for trying things: that state is nobody's progress */
+  own() { if (this.off()) return null; const o = {}; for (const k of this.KEYS) { const v = store.get(k, null); if (v !== null) o[k] = v; } return o.lv && Number.isFinite(o.lv.km) ? o : null; },
+  sum(o) { const q = { ...o }; for (const k of ['cpos', 'cname', 'pos', 'azpos']) delete q[k]; return this.hash(JSON.stringify(q)); }, /* another place alone is no progress */
+  meta() { const m = store.get('sinx', null); return m && Number.isInteger(m.v) && typeof m.h === 'string' ? m : { v: 0, h: '' }; },
+  put(v, o) { store.set('sinx', { v, h: this.sum(o), a: this.hash(JSON.stringify(o)), t: Date.now() }); },
+  level(km) { let n = 0; for (const l of LEVELS) if (km >= l.km) n++; return Math.max(1, n); },
+  tell(o) { const l = o.lv || {}; return `Level ${this.level(+l.km || 0)}, ${kmT(+l.run || +l.km || 0)} yol, ${Array.isArray(o.found) ? o.found.length : 0} yer`; },
+  day(t) { const d = new Date(t), n = new Date(), p = v => String(v).padStart(2, '0'); return (d.toDateString() === n.toDateString() ? 'bu gün' : d.getDate() + ' ' + ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'][d.getMonth()]) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); },
+  async call(is, v, d) { const r = await Net.call('qb_yaddas', { p_token: Me.key, p_is: is, p_versiya: v ?? null, p_data: d ?? null }, is === 'yaz' && !this.now ? 0 : 1); if (r.net) return null; if (r.v && r.v.sehv === 'acar') { Me.lost(); return null; } return r.v || null; },
+  /* looks what the server has and settles it: the newer one of a clean pair is taken, two different ones are put to the player */
+  async pull() {
+    if (this.busy || this.stop || !Me.ad) return; this.busy = true; try { const v = await this.call('al'); if (!v || v.sehv) return; this.srv = v.versiya ? v : { versiya: 0, data: null }; this.settle(); } finally { this.busy = false; this.ui(); } },
+  settle() {
+    const S = this.srv, o = this.own(), m = this.meta(); this.ask = null; if (!S || !o) return; if (!S.data) { setTimeout(() => this.push(1), 50); return; }
+    if (S.versiya === m.v && m.v) return; if (this.sum(S.data) === this.sum(o)) { this.put(S.versiya, o); sessionStorage.removeItem('bs.n'); return; }
+    const mine = (o.lv.km > .05 || (o.found || []).length > 1) && this.sum(o) !== m.h; if (!mine) { if (!m.no) this.take(false); return; }
+    this.ask = { srv: S.data, vaxt: S.vaxt * 1000, own: o }; },
+  /* the state of the server comes onto this phone, then the game starts anew with it */
+  async take(aside) {
+    const S = this.srv; if (!S || !S.data || this.stop) return; if (aside) { const o = this.own(); const r = o && await this.call('arxiv', null, o); if (!r || !r.ok) { this.err = onlSay.net; this.ui(); return; } }
+    if (G.mode !== 'menu' && G.mode !== 'load') { this.wait = 1; return; } const n = +sessionStorage.getItem('bs.n') || 0; if (n > 3) return; sessionStorage.setItem('bs.n', n + 1);
+    for (const k of this.KEYS) { const v = S.data[k]; if (v === undefined || v === null) { try { localStorage.removeItem('bs.' + k); } catch (e) {} } else store.set(k, k === 'lv' ? lvClean(v) || lvFresh() : v); }
+    this.put(S.versiya, this.own() || S.data); if (this.meta().v !== S.versiya) return; this.stop = true; store.set = () => {}; location.reload(); },
+  async mine() { const o = this.own(), r = o && await this.call('mecbur', null, o); if (r && r.versiya) { this.ask = null; this.srv = { versiya: r.versiya, data: o, km: o.lv.km }; this.put(r.versiya, o); this.err = ''; this.ui(); Full.say('Bu telefondakı oyun saxlandı'); } else { this.err = onlSay.net; this.ui(); } },
+  async push(now) {
+    if (this.busy || this.stop || !Me.ad || !this.srv || this.ask) return; const o = this.own(), m = this.meta(); if (!o) return; if (m.v && m.a === this.hash(JSON.stringify(o))) return; if (!m.v && o.lv.km < .05) return; this.busy = true; this.now = now;
+    try { const r = await this.call('yaz', m.v, o); if (!r) return; if (r.versiya && !r.sehv) { this.srv = { versiya: r.versiya, km: r.km, data: o }; this.put(r.versiya, o); } else if (r.sehv === 'kohne') { this.srv = r; this.settle(); if (this.ask) onlMsg('Oyunun başqa telefonda da irəliləyib'); } } finally { this.busy = false; if (!$('onl').hidden) this.ui(); } },
+  tick(dt) { if ((this.t -= dt) <= 0) { this.t = 60; if (!this.srv) this.pull(); else this.push(); } },
+  /* in the menu a waiting question is asked, a waiting state is taken */
+  calm() { if (G.mode !== 'menu' || this.stop) return; if (this.wait) { this.wait = 0; this.settle(); } if (this.ask && !this.ask.shown && $('onl').hidden && $('load').hidden) { this.ask.shown = 1; onlOpen(); onlPage(this.page); } },
+  /* the code of another phone */
+  async enter(raw, sure) {
+    const k = Me.fix(raw); if (!Me.good(k)) { this.err = 'Kod 16 hərf və rəqəmdən ibarətdir, yenidən yoxla.'; return this.ui(); } if (k === Me.kod) { this.err = 'Bu telefon elə bu kodla işləyir.'; return this.ui(); } const old = { kod: Me.kod, key: Me.key, ad: Me.ad }; await Me.use(k); const key = Me.key; if (old.kod) await Me.use(old.kod); else Me.kod = Me.key = '';
+    const r = await Net.call('qb_hesab', { p_token: key, p_is: 'bax', p_deyer: null }, 1); if (r.net || !r.v) { this.err = onlSay.net; return this.ui(); } if (r.v.sehv || typeof r.v.ad !== 'string') { this.err = r.v.sehv === 'cox' ? onlSay.cox : 'Belə kod tapılmadı, yenidən yoxla.'; return this.ui(); }
+    if (old.ad && !sure) { this.join = { raw: k, ad: r.v.ad }; this.err = ''; return this.ui(); }
+    if (old.ad) { const q = await Net.call('qb_hesab', { p_token: key, p_is: 'birlesdir', p_deyer: old.key }, 1); if (q.net || !q.v || q.v.sehv) { this.err = onlSay.net; return this.ui(); } }
+    this.in(k, r.v.ad); },
+  async in(kod, ad) { store.set('kod', kod); await Me.use(kod); Me.ad = ad; store.set('ad', ad); store.set('sinx', null); this.srv = null; this.join = null; this.view = ''; this.err = ''; onlUi(); Full.say('Xoş gəldin, ' + ad); await this.pull(); if (this.srv && !this.ask) await this.push(1); if (onlExt.includes(window.__dst)) { const r = await Net.call('qb_qrup', { p_token: Me.key, p_is: 'bax', p_deyer: null }, 1); if (r.v && !r.v.sehv) window.__dst.put(r.v); } },
+  async fresh() { const k = Me.fresh(), old = Me.kod; await Me.use(k); const key = Me.key; await Me.use(old); store.set('kodyeni', k); const r = await Net.call('qb_hesab', { p_token: Me.key, p_is: 'kod', p_deyer: key }, 1); if (r.v && typeof r.v.ad === 'string') { store.set('kod', k); await Me.use(k); this.note = 'Kod dəyişdi. Köhnə kodla açılan telefonlar çıxdı.'; this.err = ''; store.set('kodyeni', null); } else { this.err = onlSay.net; } this.ui(); },
+  /* the answer to a change of the code may have been lost: then the new code already is the right one */
+  async heal() { const k = store.get('kodyeni', null); if (!Me.good(k || '')) return; const old = Me.kod, ad = Me.ad; await Me.use(k); const r = await Net.call('qb_hesab', { p_token: Me.key, p_is: 'bax', p_deyer: null }, 1); if (r.v && typeof r.v.ad === 'string') { store.set('kod', k); Me.ad = ad || r.v.ad; store.set('ad', Me.ad); } else if (old) await Me.use(old); if (!r.net) store.set('kodyeni', null); },
+  async old() { this.view = 'old'; this.list = null; this.ui(); const r = await this.call('kohne'); this.list = r && Array.isArray(r.kohne) ? r.kohne.filter(q => q && Number.isFinite(q.n)) : []; if (!r) this.err = onlSay.net; this.ui(); },
+  async back(n) { const r = await this.call('qaytar', n); if (r && r.data) { this.srv = r; this.take(false); } else { this.err = onlSay.net; this.ui(); } },
+  ui() {
+    const box = this.sec; if (!box) return; const E = (t, c, x, f) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; if (f) { e.type = 'button'; e.onclick = () => { snd.click(); f(e); }; } return e; }, row = (...k) => { const r = E('div', 'row'); r.append(...k); return r; }, L = [], keep = box.querySelector('input'), val = keep && document.activeElement === keep ? keep.value : null, m = this.meta();
+    if (this.ask) { L.push(E('p', 'big', 'İki telefonda fərqli oyun var. Hansı ilə davam edək? O biri də itmir, "Əvvəlki yaddaşlar"da qalır.')); L.push(E('button', 'pick', '', () => this.mine()), E('button', 'pick', '', () => this.take(true))); L.at(-2).append(E('b', '', 'Bu telefondakı'), E('span', '', this.tell(this.ask.own))); L.at(-1).append(E('b', '', 'Bazadakı, ' + this.day(this.ask.vaxt)), E('span', '', this.tell(this.ask.srv))); }
+    else if (this.join) { L.push(E('p', 'big', `Bu kod "${this.join.ad}" ləqəbinindir. Bu telefondakı "${Me.ad}" ona birləşəcək: ən yaxşı vaxtların "${this.join.ad}" adına keçəcək, "${Me.ad}" ləqəbi silinəcək.`)); L.push(row(E('button', 'go', 'Birləşdir', () => this.enter(this.join.raw, 1)), E('button', 'lnk', 'İmtina', () => { this.join = null; this.ui(); }))); }
+    else if (this.view === 'code' && Me.ad) { L.push(E('p', '', 'O biri telefonda oyunu aç, bu səhifədə "Kodum var" bas və bunu yaz:')); L.push(E('b', 'kod', Me.kod.match(/..../g).join(' '))); L.push(E('p', '', 'Kodu heç kimə vermə: bilən adam sənin adınla oynaya bilər. Özün üçün bir yerə yaz, telefonun itsə, oyun bununla qayıdır.')); L.push(row(E('button', 'go', 'Kopyala', async () => { try { await navigator.clipboard.writeText(Me.kod); Full.say('Kod kopyalandı'); } catch (e) { Full.say('Kopyalanmadı, əl ilə yaz'); } }), E('button', 'lnk', 'Kodu dəyiş', e => { if (e.dataset.ok) this.fresh(); else { e.dataset.ok = 1; e.textContent = 'O biri telefonlar çıxsın?'; } }), E('button', 'lnk', 'Geri', () => { this.view = ''; this.ui(); }))); }
+    else if (this.view === 'enter') { const f = E('form'), i = E('input'); i.maxLength = 24; i.autocomplete = 'off'; i.spellcheck = false; i.autocapitalize = 'characters'; i.placeholder = 'Kod'; i.setAttribute('aria-label', 'Kod'); if (val !== null) i.value = val; else if (this.typed) i.value = this.typed; f.append(i, E('button', 'go', 'Aç')); f.addEventListener('submit', e => { e.preventDefault(); this.typed = i.value; this.err = ''; this.enter(i.value); }); L.push(E('p', '', 'O biri telefonda "Başqa telefonda aç" bas və ordakı kodu bura yaz.'), f, row(E('button', 'lnk', 'Geri', () => { this.view = ''; this.err = ''; this.ui(); }))); }
+    else if (this.view === 'old') { L.push(E('p', '', 'Qaytarsan, indiki oyun da bu siyahıya düşür, heç nə itmir.')); if (!this.list) L.push(E('p', '', 'Yüklənir')); else if (!this.list.length) L.push(E('p', '', 'Hələ əvvəlki yaddaş yoxdur.')); else for (const q of this.list) { const b = E('button', 'pick', '', () => this.back(q.n)); b.append(E('b', '', this.day(q.vaxt * 1000)), E('span', '', `Level ${this.level(q.km)}, ${kmT(q.km)}`)); L.push(b); } L.push(row(E('button', 'lnk', 'Geri', () => { this.view = ''; this.ui(); }))); }
+    else if (Me.ad && this.off()) L.push(E('p', 'big', 'Levelsiz sınaq açıqdır. Oyunun yaddaşı bu rejimdə bazaya yazılmır və bazadan gəlmir. Fasilə menyusunda onu söndür, sonra işləyəcək. Rekordlar və dostlar bu rejimdə də işləyir.'));
+    else if (Me.ad) { L.push(E('p', '', 'Levelin, maşınların, oyun pulun və gəzdiyin yerlər bazada saxlanır, başqa telefonda da davam edə bilərsən.')); L.push(E('p', 'big', m.t ? 'Son saxlanma: ' + this.day(m.t) : 'Hələ saxlanmayıb, bir az sür.')); L.push(row(E('button', 'go', 'Başqa telefonda aç', () => { this.view = 'code'; this.ui(); }), E('button', 'alt', 'Kodum var', () => { this.view = 'enter'; this.ui(); }), E('button', 'lnk', 'Əvvəlki yaddaşlar', () => this.old()))); }
+    else { L.push(E('p', '', 'Ləqəb seçsən, levelin və maşınların bazada saxlanacaq. Başqa telefonda oynamısansa, oradakı kodla davam et.')); L.push(row(E('button', 'go', 'Kodum var', () => { this.view = 'enter'; this.ui(); }))); }
+    if (this.err) L.push(E('p', 'err', this.err)); if (this.note) { L.push(E('p', 'big', this.note)); this.note = ''; } if (this.more) L.push(...this.more(E, row)); box.replaceChildren(...L); if (val !== null) { const i = box.querySelector('input'); if (i) i.focus(); } },
+  after() { this.pull(); return false; }, lost() { this.srv = null; this.ask = null; store.set('sinx', null); }
+};
+document.head.insertAdjacentHTML('beforeend', `<style>#onl .pick{display:grid;gap:2px;text-align:left;background:#131a22;border:2px solid rgba(251,247,241,.22);border-radius:10px;padding:9px 14px;min-height:52px} #onl .pick b{font-size:18px} #onl .pick span{color:var(--dim);font-size:15px} #onl .kod{font-size:clamp(20px,5.4vw,28px);letter-spacing:.06em;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text;background:#131a22;border-radius:10px;padding:9px 14px;text-align:center;touch-action:auto}</style>`);
+if (onlOn) {
+  onlExt.push(Yad); Yad.sec = onlAdd('Yaddaş'); Yad.page = onlPages.length - 1; window.__yad = Yad; hooks.on('tick', dt => Yad.tick(dt)); setInterval(() => Yad.calm(), 700);
+  { const f = onlOpen; onlOpen = function (then) { Yad.view = ''; Yad.err = ''; Yad.join = null; Yad.typed = ''; f(then); if (Yad.ask) onlPage(Yad.page); }; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (typeof lvSave === 'function' && lvDirty) lvSave(); Yad.push(1); } });
+  onlReady.then(() => Yad.heal()).then(() => { onlUi(); if (Me.ad) Yad.pull(); });
+}
+/* ---------- 9y. Google as a second key to the same player (needs 9o.js and 9v.js; server side in baza/sql/06_google.sql).
+   Shows nothing and asks nothing while ONL.google is false. Google is only used to open the door: the sign-in is ended at once, no Google key stays on the phone.
+   Can be left out of build.sh. ---------- */
+const Goo = { tok: '', is: false, ask: null, msg: '', busy: false,
+  back: () => location.origin + location.pathname,
+  b64: b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  async start() {
+    if (this.busy) return; this.busy = true; this.msg = 'Google açılır'; Yad.ui(); if (typeof lvSave === 'function' && lvDirty) lvSave(); await Yad.push(1); const v = this.b64(crypto.getRandomValues(new Uint8Array(48))), c = this.b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))); store.set('gv', { v, t: Date.now() });
+    location.href = ONL.url + '/auth/v1/authorize?' + new URLSearchParams({ provider: 'google', redirect_to: this.back(), scopes: 'openid email', code_challenge: c, code_challenge_method: 's256' }); },
+  /* back from Google: the code in the address counts only together with the secret that this phone made a moment ago */
+  async finish(code, fail) {
+    const g = store.get('gv', null); store.set('gv', null); if (!g || typeof g.v !== 'string' || !(Date.now() - g.t < 9e5)) return; this.open = 1; if (fail || !code) { this.msg = 'Google ilə giriş alınmadı, istəsən yenidən yoxla.'; return; }
+    const r = await Net.call('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: g.v }, 1, 1); if (r.net || !r.v || typeof r.v.access_token !== 'string') { this.msg = 'Google ilə giriş alınmadı, istəsən yenidən yoxla.'; return; } this.tok = r.v.access_token; await this.go('gir'); },
+  async go(is) {
+    if (!this.tok) return; if (!Me.kod) { const k = Me.fresh(); store.set('kod', k); await Me.use(k); } const r = await Net.call('qb_google', { p_token: Me.key, p_is: is }, 1, 1, this.tok), v = r.v || {}; this.ask = null;
+    if (r.net) this.msg = onlSay.net; else if (v.iki) { this.ask = v; this.msg = ''; return Yad.ui(); } else if (v.sehv === 'adsiz') { this.msg = ''; this.need = 1; return onlUi(); } else if (v.sehv) this.msg = { basqa: 'Bu ləqəb başqa Google hesabına bağlıdır.', cox: onlSay.cox }[v.sehv] || 'Google ilə giriş alınmadı, istəsən yenidən yoxla.';
+    else if (typeof v.ad === 'string') { this.is = true; this.need = 0; this.msg = 'Google hesabın bağlandı.'; this.end(); if (v.ad !== Me.ad) return Yad.in(Me.kod, v.ad); } this.end(); Yad.ui(); },
+  end() { const t = this.tok; this.tok = ''; if (t) Net.call('/auth/v1/logout?scope=local', {}, 1, 1, t); },
+  async look() { if (!Me.ad) return; const r = await Net.call('qb_hesab', { p_token: Me.key, p_is: 'bax', p_deyer: null }, 1); if (r.v && !r.v.sehv) { this.is = !!r.v.google; Yad.ui(); } },
+  async leave() { const r = await Net.call('qb_hesab', { p_token: Me.key, p_is: 'ayir', p_deyer: null }, 1); if (r.v && !r.v.sehv) { this.is = !!r.v.google; this.msg = 'Google ayrıldı, ünvanın bazadan silindi. Oyunun qalır, kodunu bir yerə yaz.'; } else this.msg = onlSay.net; Yad.ui(); },
+  /* the piece on the page "Yaddaş" */
+  ui(E, row) {
+    if (Yad.ask || Yad.join || Yad.view) return []; const L = [], a = E('a', '', 'Məxfilik'); a.href = 'mexfilik.html'; a.target = '_blank'; a.rel = 'noopener';
+    if (this.ask) { L.push(E('p', 'big', `Google hesabın "${this.ask.hesab}" ləqəbinə bağlıdır, bu telefonda isə "${this.ask.ad}" var. Birləşdirsən, ən yaxşı vaxtların "${this.ask.hesab}" adına keçəcək, "${this.ask.ad}" silinəcək. Oyunun itmir.`), row(E('button', 'go', 'Birləşdir', () => this.go('birlesdir')), E('button', 'lnk', 'İmtina', () => { this.ask = null; this.end(); Yad.ui(); }))); return L; }
+    if (this.is) L.push(row(E('p', 'big', 'Google hesabın bağlıdır'), E('button', 'lnk', 'Google-u ayır', e => { if (e.dataset.ok) this.leave(); else { e.dataset.ok = 1; e.textContent = 'Ayrılsın?'; } }), a));
+    else L.push(E('p', '', 'Google ilə bağlasan, kodu itirsən də, oyunun qayıdır. Bazada yalnız e-poçt ünvanın qalır, onu başqa oyunçular görmür.'), row(E('button', 'alt', Me.ad ? 'Google ilə bağla' : 'Google ilə gir', () => this.start()), a)); if (this.msg) L.push(E('p', 'big', this.msg)); return L; }
+};
+if (onlOn && ONL.google && typeof Yad !== 'undefined') {
+  Yad.more = (E, row) => Goo.ui(E, row); window.__goo = Goo;
+  onlExt.push({ ui() { if (Goo.need && !Me.ad) $('onln').textContent = 'Google hesabın tanındı. İndi ləqəb seç, ona bağlanacaq.'; }, after() { if (Goo.need) Goo.go('gir'); return false; }, lost() { Goo.is = false; } });
+  const u = new URL(location.href), code = u.searchParams.get('code'), fail = u.searchParams.get('error') || /[#&]error=/.test(u.hash); if (store.get('gv', null) && (code || fail)) { for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) u.searchParams.delete(k); try { history.replaceState(null, '', u.pathname + u.search); } catch (e) {}
+    onlReady.then(() => Goo.finish(code, fail)).catch(() => {}).then(() => { const f = setInterval(() => { if (G.mode !== 'menu' || !$('load').hidden || Yad.stop) return; clearInterval(f); if (Goo.open) { onlOpen(); if (!Goo.need) onlPage(Yad.page); onlUi(); } }, 400); }); }
+  { const f = onlOpen; onlOpen = function (then) { f(then); if (!Goo.busy && !Goo.open) { Goo.msg = ''; Goo.look(); } Goo.open = 0; }; }
+}
+/* <<< baza */
 /* ---------- 9c. the view from the driver's seat (camera 3). The cabin of salon.js is one mesh and one material; it exists only while this camera is on. Needs salon.js, karoser.js.
    The cabin has a light of its own: rays through the window openings, not the shadow map. It is drawn first and in its own slice of depth, so the street behind it costs nothing. ---------- */
 const Cab = { on: false, key: '', g: null, mesh: null, geo: null, body: null, info: null, sunK: 0, sunW: 0, sunT: 0, scT: 0, look: 0, sw: { a: 0, v: 0, b: 0, w: 0 }, spd: 0, rev: 0, old: null };
