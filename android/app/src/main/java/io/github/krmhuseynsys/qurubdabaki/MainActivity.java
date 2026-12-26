@@ -40,8 +40,8 @@ public class MainActivity extends Activity {
     private static final int OLDEST_ENGINE = 100;
 
     private final Handler later = new Handler(Looper.getMainLooper());
-    private final Runnable sleep = () -> { if (web != null) web.pauseTimers(); };
     private WebView web;
+    private final Runnable sleep = () -> { if (web != null) web.pauseTimers(); };
     private Site site;
     private long lostAt;
 
