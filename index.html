@@ -4159,6 +4159,14 @@ const NEON = { ag: ['Ağ neon', '#cfdcff'], mavi: ['Mavi neon', '#1c7dff'], yash
 const TRYOUT = !/(^|\.)github\.io$/.test(location.hostname);   /* the test buttons (press the big level number for 2 s) are not there on the public address */
 const AUTO_KM = 0;   /* how much of a km counts while the autopilot drives: 0 nothing, 1 all */
 
+/* 5. levels off, for whoever tests the game: every car, land, paint and part is open, nothing is counted, asked or announced.
+   On by itself on the private Claude page only (it always runs in a frame there). On any other address it is off for everybody until that phone opens the address once with ?sinaq=1; ?sinaq=0 ends it.
+   What is chosen meanwhile is kept apart in bs.lvt: bs.lv, bs.car, bs.paint and bs.cpaint are not written and are there again when it is switched off. For other parts (records, account): __lv.off is true while it runs. */
+const LVHOME = !/(^|\.)github\.io$/.test(location.hostname) && (!!window.claude || /(^|\.)claude(usercontent)?\.(ai|com|site)$/.test(location.hostname) || (() => { try { return self !== top; } catch (e) { return true; } })());
+let lvFree = store.get('sinaq', LVHOME ? 1 : 0) === 1, lvReal = null, lvLook = {};
+{ const q = /[?&]sinaq=([01])(?=&|$)/.exec(location.search); if (q) { lvFree = q[1] === '1'; if (lvFree || LVHOME) store.set('sinaq', lvFree ? 1 : 0); else try { localStorage.removeItem('bs.sinaq'); } catch (e) {}
+  try { history.replaceState(history.state, '', location.pathname + (location.search.replace(/([?&])sinaq=[01](&|$)/, (m, a, b) => b ? a : '')) + location.hash); } catch (e) {} } }
+
 /* ----- the saved state: bs.lv ----- */
 const lvFresh = () => ({ v: 1, km: 0, run: 0, bo: 0, pul: 0, gold: 0, s: [], g: [], own: [], cars: [], grp: [], up: {}, said: 1, gs: 0 });
 function lvClean(o) { /* whatever stands in the memory, the game gets something it can use */
@@ -4168,7 +4176,12 @@ function lvClean(o) { /* whatever stands in the memory, the game gets something 
 let lv = lvClean(store.get('lv', null)), lvHello = false;
 if (!lv) { lv = lvFresh(); if (store.get('seen', 0)) { /* somebody who played before the levels came: the car stays, and so does every land already seen */
   lvHello = true; lv.cars = [store.get('car', 'qurub')]; lv.of = [...found].filter(q => /^az-/.test(q)); const c = store.get('cpos', null), id = Array.isArray(c) && typeof c[0] === 'string' ? c[0] : store.get('azpos', null) ? 'az' : ''; if (id) lv.grp = [...new Set([1, lvOf(id)])]; else if (lv.of.length) lv.grp = [1]; } store.set('lv', lv); }
-let lvDirty = 0; const lvSave = () => { lvDirty = 0; store.set('lv', lv); };
+let lvDirty = 0; const lvSave = () => { lvDirty = 0; if (lvFree) store.set('lvt', { ...lv, look: lvLook }); else store.set('lv', lv); };
+{ const f = store.set; store.set = (k, v) => { if (lvFree && (k === 'car' || k === 'paint' || k === 'cpaint')) { lvLook[k] = v; k = 'lvt'; v = { ...lv, look: lvLook }; } f(k, v); }; }
+/* into the test mode: the player's own state is put aside untouched, the test goes on where it was left, the first time with a copy of the own cars */
+function lvEnter() { lvReal = lv; const o = store.get('lvt', null), k = o && o.look; lv = lvClean(o) || lvClean(JSON.parse(JSON.stringify(lv))) || lvFresh(); delete lv.of; lvLook = k && typeof k === 'object' ? { ...k } : {}; if (FLEET.some(c => c.id === lvLook.car)) opt.car = lvLook.car; if (Number.isInteger(lvLook.paint)) opt.paint = lvLook.paint; opt.cpaint = { ...(lvLook.cpaint && typeof lvLook.cpaint === 'object' ? lvLook.cpaint : opt.cpaint) }; }
+/* and out of it: everything as it was before */
+function lvExit() { lv = lvReal || lvFresh(); lvReal = null; opt.car = store.get('car', 'qurub'); opt.paint = store.get('paint', 0); opt.cpaint = store.get('cpaint', {}) || {}; }
 
 const lvOn = (id = CAR.id) => lv.up[id] ||= {};   /* what this car wears: neon, plate, txt, and the parts of the garage */
 
@@ -4177,12 +4190,13 @@ const kmT = x => (x = Math.max(.1, Math.ceil(x * 10 - 1e-6) / 10), (x >= 10 ? St
 const deN = n => n + ({ 6: '-da', 9: '-da', 10: '-da' }[n] || '-də');
 function lvOf(id) { return LVREG.get(id) || 0; }   /* piece of the map -> level, counted from 0 */
 const lvNow = () => { let i = 0; while (i + 1 < LEVELS.length && lv.km >= LEVELS[i + 1].km) i++; return i; };
-const carLv = id => Math.max(0, LEVELS.findIndex(l => l.car === id)), carOpen = id => lv.km >= LEVELS[carLv(id)].km || lv.cars.includes(id);
-const grpOpen = i => lv.km >= LEVELS[i].km || lv.grp.includes(i), shut = id => !!id && id !== 'city' && !grpOpen(lvOf(id)), shutP = l => !!(l && l.rid && shut(l.rid));
-const lvNeed = i => `Level ${deN(i + 1)} açılır, daha ${kmT(LEVELS[i].km - lv.km)} sür.`, owns = c => lv.own.includes(c);
+const carLv = id => Math.max(0, LEVELS.findIndex(l => l.car === id)), carOpen = id => lvFree || lv.km >= LEVELS[carLv(id)].km || lv.cars.includes(id);
+const grpOpen = i => lvFree || lv.km >= LEVELS[i].km || lv.grp.includes(i), shut = id => !!id && id !== 'city' && !grpOpen(lvOf(id)), shutP = l => !!(l && l.rid && shut(l.rid));
+const lvNeed = i => `Level ${deN(i + 1)} açılır, daha ${kmT(LEVELS[i].km - lv.km)} sür.`, owns = c => lvFree || lv.own.includes(c);
 const lvReady = (gold, i) => TICKET[i][0] <= lv.km && !(gold ? lv.g : lv.s).includes(i) && (!gold || !!lv.gold);
 const lvReadyN = () => { let n = 0; for (let i = 0; i < TICKET.length; i++) n += lvReady(0, i) + lvReady(1, i); return n; };
 FLEET.sort((a, b) => carLv(a.id) - carLv(b.id));   /* the picker runs from the weakest to the strongest */
+if (lvFree) lvEnter();
 if (!carOpen(opt.car)) opt.car = FLEET.filter(c => carOpen(c.id)).pop().id;
 
 /* ----- special paints: they join the ordinary ones, hidden until they are won ----- */
@@ -4206,7 +4220,7 @@ let neonM = null, neonOn = '';
   neonM.rotation.x = -Math.PI / 2; neonM.position.y = .03; neonM.renderOrder = 3; neonM.visible = false; Hero.root.add(neonM); lvWear(); }; }
 function lvWear() { /* put on what is chosen */
   const n = owns('n:' + lvOn().neon) && NEON[lvOn().neon] ? lvOn().neon : ''; if (neonM) { neonOn = n; neonM.visible = !!n; if (n && NEON[n][1]) neonM.material.uniforms.c.value.set(NEON[n][1]); }
-  const p = lvOn().plate === 'y' && owns('y') ? '*' + (lvOn().txt || 'QÜRUBDA') : owns('p:' + lvOn().plate) ? lvOn().plate : '99 BS 099'; if (Hero.plate && lvWear.p !== p) { lvWear.p = p; const M = Hero.plate.material, old = M.map; M.map = canvasTex(512, 112, (g, w, h) => lvPlate(g, w, h, p)); M.needsUpdate = true; if (old) old.dispose(); }
+  const p = lvOn().plate === 'y' && owns('y') ? '*' + (lvOn().txt || 'QÜRUBDA') : lvOn().plate && lvOn().plate !== 'y' && owns('p:' + lvOn().plate) ? lvOn().plate : '99 BS 099'; if (Hero.plate && lvWear.p !== p) { lvWear.p = p; const M = Hero.plate.material, old = M.map; M.map = canvasTex(512, 112, (g, w, h) => lvPlate(g, w, h, p)); M.needsUpdate = true; if (old) old.dispose(); }
 }
 function lvPlate(g, w, h, t) { const au = t[0] === '*', a = au ? '#15130f' : '#f4f2ea', b = au ? '#f0c04a' : '#15130f'; g.fillStyle = a; g.fillRect(0, 0, w, h); g.strokeStyle = b; g.lineWidth = 7; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = b; g.font = '800 88px SC,Arial Narrow'; g.textAlign = 'center'; g.fillText(au ? t.slice(1) : t, w / 2, 88, w - 44); }
 { const f = setCar; setCar = function (id) { f(id); if (neonM) { const d = CAR.d, U = neonM.material.uniforms; neonM.scale.set(d.W + 3, d.L + 3, 1); U.s.value.set(d.W + 3, d.L + 3); U.q.value.set(d.W / 2 - .12, d.L / 2 - .15); lvWear(); } }; }
@@ -4217,10 +4231,10 @@ const lvSw = k => { const [, c, f, d] = SPAINT[k]; return f === 3 ? `linear-grad
 
 /* ----- counting ----- */
 let lvOd = 0, lvUi = 0, lvAuto = 0, lvTold = false;
-function lvAdd(d) { /* d: km driven */
+function lvAdd(d) { /* d: km driven */ if (lvFree) return;
   lv.run += d; const two = Math.min(d, lv.bo); lv.bo -= two; if (lv.bo < 1e-6) lv.bo = 0; d += two; lv.km += d; lv.pul += d * GOLD.perKm; if ((lvDirty += d) > .25) lvSave();
 }
-hooks.on('tick', dt => {
+hooks.on('tick', dt => { if (lvFree) { lvOd = P.odo; return; }
   const d = (P.odo - lvOd) / 1000; lvOd = P.odo; if (d > 0 && d < .2) { if (!Nav.auto) { lvAdd(d); lvAuto = 0; } else { if (AUTO_KM) lvAdd(d * AUTO_KM); lvAuto += dt; if (!AUTO_KM && lvAuto > 4 && !lvTold) { lvTold = true; hud.msg('Özü sürəndə km sayılmır', 3); } } }
   if ((lvUi -= dt) <= 0) { lvUi = .3; lvRing(); lvNews(); }
 });
@@ -4258,7 +4272,7 @@ function lvBack(s, k, i) {
   resetToRoad(); Cam.snap = true; G.loading = true; REG.bT = 2; Az.gateT = 4; lvOd = P.odo; hud.ct = 0; hud.card(LEVELS[i].n + ' bağlıdır', lvNeed(i)); snd.thud(.5);
 }
 /* old players: the lands of the towns they found, as soon as the list of towns is there */
-{ const f = regWorld; regWorld = async function () { await f(); if (!lv.of) return; const T = new Map(REG.man.towns.map(t => ['az-' + t[0], t[5]])); lv.grp = [...new Set([...lv.grp, ...lv.of.map(q => T.get(q)).filter(Boolean).map(lvOf)])]; delete lv.of; lvSave(); }; }
+{ const f = regWorld; regWorld = async function () { await f(); const o = lvReal || lv; if (!o.of) return; const T = new Map(REG.man.towns.map(t => ['az-' + t[0], t[5]])); o.grp = [...new Set([...o.grp, ...o.of.map(q => T.get(q)).filter(Boolean).map(lvOf)])]; delete o.of; store.set('lv', o); }; }
 { const f = selectPlace; selectPlace = function (l, point) { f(l, point); const t = l || point; if (!t || !Az.on || !shutP(t)) return; for (const id of ['mroute', 'mautod', 'mgo']) $(id).hidden = true; $('mcap').textContent = lvWhere(lvOf(t.rid)); }; }
 { const f = listPlaces; listPlaces = function () { f(); if (!Az.on) return; const T = REG.all.filter(l => l.town), tag = (b, i) => { b.classList.add('shut'); const e = document.createElement('i'); e.textContent = 'Level ' + (i + 1); b.append(e); };
   for (const b of $('plist').children) { const n = b.textContent; if (b.classList.contains('land')) { const A = T.filter(l => LAND[l.cc] === n); if (A.length && A.every(shutP)) tag(b, Math.min(...A.map(l => lvOf(l.rid)))); } else { const l = T.find(q => q.name === n && q.cc === listPlaces.cc); if (shutP(l)) tag(b, lvOf(l.rid)); } } }; }
@@ -4298,9 +4312,9 @@ $('pad').insertAdjacentHTML('afterend', '<button id="lvb" hidden><span class="lv
 $('cinfo').insertAdjacentHTML('beforeend', '<p id="clk" role="status"></p>');
 $('menu').querySelector('.mcarb').insertAdjacentHTML('beforebegin', '<button id="mlv"><span class="lvr"><b></b></span><span><strong></strong><small></small></span></button>');
 $('carv').insertAdjacentHTML('beforebegin', '<section id="lvv" hidden aria-label="Level və biletlər"><div class="lh"><span class="lvr" id="lvg"><b></b></span><div class="lp"><b id="lvn"></b><div class="lbar"><i></i></div><span id="lvs"></span></div><button class="go" id="lva"></button><div class="seg" id="lvtab"><button data-v="t">Biletlər</button><button data-v="l">Levellər</button></div><button class="alt" id="lvx">Bağla</button></div><div id="lvt"><div class="stub"><span></span><div class="tk sv"><b>Gümüş bilet</b><span>Hamıda var, pulsuzdur</span></div><div class="tk gd"><b>Qızıl bilet</b><span id="lvgs"></span><button class="buy" id="lvbuy"></button></div></div><div class="trk scroll" id="lvtr"></div></div><div id="lvl" class="scroll" hidden></div><div id="lvq" hidden></div><div id="lvd" hidden></div></section>');
-{ const k = $('menu').querySelector('.keys'); k.innerHTML = k.innerHTML.replace('<b>P</b> foto', '<b>L</b> level və biletlər, <b>P</b> foto'); }
+{ const k = $('menu').querySelector('.keys'); k.innerHTML = k.innerHTML.replace('<b>P</b> foto', '<span id="lvkey"><b>L</b> level və biletlər, </span><b>P</b> foto'); }
 
-function lvRing() {
+function lvRing() { if (lvFree) return;
   const i = lvNow(), a = LEVELS[i], b = LEVELS[i + 1], p = b ? (lv.km - a.km) / (b.km - a.km) * 100 : 100, n = lvReadyN(), left = b ? kmT(b.km - lv.km) : 'Tam', key = [i, p.toFixed(1), n, left, Nav.auto && !AUTO_KM].join(); if (lvRing.k === key) return; lvRing.k = key;
   for (const e of [$('lvb').firstChild, $('mlv').firstChild, $('lvg')]) { e.style.setProperty('--p', p.toFixed(1)); e.firstChild.textContent = i + 1; if (n) e.dataset.n = n; else delete e.dataset.n; } $('lvk').textContent = left; $('lvb').classList.toggle('off', !!Nav.auto && !AUTO_KM); $('lvb').setAttribute('aria-label', `Level ${i + 1}, növbətiyə ${left}`);
   $('mlv').querySelector('strong').textContent = n ? `Level ${i + 1}, ${n} hədiyyə` : `Level ${i + 1} və biletlər`; $('mlv').querySelector('small').textContent = b ? `${FLEET[i + 1].name} və ${b.n}: ${left}` : 'Bütün maşınlar və şəhərlər açıqdır';
@@ -4326,9 +4340,9 @@ function lvTake(gold, i, wear) {
 /* the sound of the menu: the game's own sounds are silent outside the drive */
 const lvDing = () => { if (!snd.ac) return; const l = snd.live; snd.live = true; snd.chime(); snd.live = l; };
 let lvTab = 't', lvFrom = 'menu';
-function lvOpen(tab) { if (!['play', 'menu', 'pause'].includes(G.mode)) return; lvFrom = G.mode; if (tab) lvTab = tab; snd.init(); snd.click(); keys.clear(); if (lvDirty) lvSave(); setMode('lvl'); lvDraw(true); }
+function lvOpen(tab) { if (lvFree || !['play', 'menu', 'pause'].includes(G.mode)) return; lvFrom = G.mode; if (tab) lvTab = tab; snd.init(); snd.click(); keys.clear(); if (lvDirty) lvSave(); setMode('lvl'); lvDraw(true); }
 function lvClose() { keys.clear(); $('lvq').hidden = true; setMode(lvFrom === 'pause' ? 'pause' : lvFrom); lvRing(); }
-{ const f = setMode; setMode = function (m) { f(m); $('lvv').hidden = m !== 'lvl'; $('lvb').hidden = m !== 'play'; if (m === 'menu') lvRing(); if (m === 'menu') Az.ui(); }; }
+{ const f = setMode; setMode = function (m) { f(m); $('lvv').hidden = m !== 'lvl'; $('lvb').hidden = m !== 'play' || lvFree; if (m === 'menu') lvRing(); if (m === 'menu') Az.ui(); }; }
 function lvDraw(scroll) {
   lvRing(); const i = lvNow(), b = LEVELS[i + 1], n = lvReadyN(); $('lvn').textContent = b ? `Növbəti: ${FLEET[i + 1].name} və ${b.n}` : 'Bütün levellər bitdi'; $('lvv').querySelector('.lbar i').style.width = $('lvg').style.getPropertyValue('--p') + '%';
   $('lvs').textContent = (b ? `${String(Math.floor(lv.km * 10) / 10).replace('.', ',')} / ${b.km} km` : `${Math.floor(lv.km)} km`) + (lv.bo ? `, ${kmT(lv.bo)} ikiqat sayılır` : AUTO_KM ? '' : ', özün sürdüyün sayılır'); $('lva').hidden = !n || lvTab !== 't'; $('lva').textContent = n > 1 ? `Hamısını götür (${n})` : 'Götür';
@@ -4359,7 +4373,15 @@ if (TRYOUT) { let t = 0; const e = $('lvg'), D = $('lvd'), stop = () => clearTim
   const keep = () => { if (!store.get('lv0', null)) store.set('lv0', { lv, car: opt.car, paint: opt.paint, cpaint: opt.cpaint }); }, redo = () => { lv.said = Math.min(lv.said, lvNow() + 1); if (!carOpen(opt.car)) opt.car = FLEET.filter(c => carOpen(c.id)).pop().id; pickCar(opt.car); showCar(); lvSave(); Az.ui(); lvDraw(true); };
   const T = [['+1 km', () => lvAdd(1)], ['+10 km', () => lvAdd(10)], ['+100 km', () => lvAdd(100)], ['Hamısını aç', () => { lv.km = Math.max(lv.km, LEVELS.at(-1).km); lv.pul = Math.max(lv.pul, GOLD.price); }], ['Sıfırdan başla', () => { lv = lvFresh(); store.set('car', 'qutu'); opt.car = 'qutu'; }], ['Sınağı bitir', () => { const s = store.get('lv0', null); if (s) { lv = lvClean(s.lv) || lvFresh(); opt.car = s.car; opt.paint = s.paint; opt.cpaint = s.cpaint; store.set('car', s.car); store.set('paint', s.paint); store.set('cpaint', s.cpaint); try { localStorage.removeItem('bs.lv0'); } catch (_) {} } D.hidden = true; Full.say('Öz vəziyyətin qayıtdı'); }]];
   D.innerHTML = '<span style="align-self:center;font-size:14px">Sınaq:</span>'; for (const [n, f] of T) { const b = document.createElement('button'); b.className = 'alt'; b.textContent = n; b.onclick = () => { if (n !== 'Sınağı bitir') keep(); f(); snd.click(); redo(); }; D.append(b); } }
-window.__lv = { get s() { return lv; }, set s(v) { lv = v; }, LEVELS, TICKET, GOLD, SPAINT, NEON, lvAdd, lvNow, lvOf, carOpen, grpOpen, shut, shutP, lvReadyN, lvTake, lvOpen, lvClose, lvDraw, lvNews, lvSave, lvClean, lvFresh, lvBack, lvWear, lvUse, neon: () => neonM, uFin };
+/* ----- the switch of the test mode: in the pause menu, only where the mode is at home or was opened once with ?sinaq=1 ----- */
+$('segS').insertAdjacentHTML('beforebegin', '<button class="tg" id="segLv" hidden>Levelsiz sınaq</button>');
+function lvModeUi() { $('segLv').hidden = !LVHOME && !lvFree && store.get('sinaq', null) === null; $('segLv').setAttribute('aria-pressed', lvFree); $('mlv').hidden = lvFree; const k = $('lvkey'); if (k) k.hidden = lvFree; }
+function lvMode(on) {
+  if (on === lvFree) return; if (lvDirty || lvFree) lvSave(); store.set('sinaq', on ? 1 : 0); if (on) { lvFree = true; lvEnter(); } else { lvFree = false; lvExit(); if (!carOpen(opt.car)) opt.car = FLEET.filter(c => carOpen(c.id)).pop().id; }
+  lvOd = P.odo; lvRing.k = lvWarn.id = ''; pickCar(opt.car); lvWear(); lvRing(); lvModeUi(); $('lvb').hidden = G.mode !== 'play' || lvFree; Az.ui(); const out = !on && Az.on && REG.cur && shut(REG.cur.id); Full.say(on ? 'Levellər söndü, hər şey açıqdır' : out ? 'Levellər qayıtdı. Bu yer bağlıdır, Bakıya qayıdırıq.' : 'Levellər qayıtdı'); if (out) { clearGoal(); azLeave(); }
+}
+$('segLv').onclick = () => { snd.click(); lvMode(!lvFree); }; lvModeUi();
+window.__lv = { get s() { return lv; }, set s(v) { lv = v; }, get off() { return lvFree; }, lvMode, LVHOME, LEVELS, TICKET, GOLD, SPAINT, NEON, lvAdd, lvNow, lvOf, carOpen, grpOpen, shut, shutP, lvReadyN, lvTake, lvOpen, lvClose, lvDraw, lvNews, lvSave, lvClean, lvFresh, lvBack, lvWear, lvUse, neon: () => neonM, uFin };
 /* ---------- 9zg. the garage: parts for every car, bought with the game money of 9z.js and kept car by car in lv.up. Needs 9z.js.
    The numbers of a car stay as they stand in FLEET (c.f0); a part multiplies them into c.f, which the drive code reads. The steering bands of 6.js are not touched. ---------- */
 /* kind: [what it multiplies] per stage; old: the same for Qoca, the first car, which gains the most. price in game money for Qoca, times the car's factor */
@@ -4372,7 +4394,7 @@ const GPARTS = [
 const PRICE = [10, 20, 35], priceF = c => 1 + carLv(c.id) * .5, priceOf = (c, i) => Math.round(PRICE[i - 1] * priceF(c) / 5) * 5;
 for (const c of FLEET) c.f0 = c.f;
 /* stage in use and stage bought: up.m and up.mB */
-const stOf = (c, id) => Math.min(3, lvOn(c.id)[id] | 0), hasSt = (c, id) => Math.min(3, lvOn(c.id)[id + 'B'] | 0);
+const stOf = (c, id) => Math.min(3, lvOn(c.id)[id] | 0), hasSt = (c, id) => lvFree ? 3 : Math.min(3, lvOn(c.id)[id + 'B'] | 0);
 function tuned(c, set = {}) {
   const f = { ...c.f0 }, old = c.id === 'qutu'; for (const p of GPARTS) { const i = Math.min(set[p.id] ?? stOf(c, p.id), 3); if (!i) continue; const k = 1 + (old ? p.old : f.hy && p.hy || p.up)[i - 1];
     if (p.k === 'low') { f.roll /= 1 + .22 * i; f.dive /= 1 + .15 * i; f.k *= 1 + .16 * i; f.c *= 1 + .08 * i; } else f[p.k] *= k; if (p.k === 'lat') f.sr *= 1 + (k - 1) * .5; if (p.k === 'top' && f.hy) { const h = f.hy, m = a => a.map(v => v * k); f.hy = { top: h.top * k, lo: m(h.lo), hi: m(h.hi), up: m(h.up) }; } }
@@ -4403,7 +4425,7 @@ const LOOKS = [
   { id: 'plate', n: 'Nömrə', list: () => [{ n: '99 BS 099', sub: 'Zavod nömrəsi', on: !lvOn().plate, go: () => { lvOn().plate = ''; } }, ...giftList('p', 'plate'), ...(lvStep('y') ? [{ n: 'Öz sözün', sub: owns('y') ? lvOn().txt || 'Yaz və tax' : '', em: owns('y') ? lvOn().plate === 'y' ? 'Taxılıb' : 'Yaz' : lvStep('y'), no: !owns('y'), on: lvOn().plate === 'y', go: () => { lvWrite(true); return false; } }] : [])] }];
 /* where on the ticket a gift stands: "20 km, gümüş" */
 function lvStep(c) { for (const t of TICKET) { if (t[1] === c) return t[0] + ' km'; if (t[2] === c) return t[0] + ' km, qızıl'; } return ''; }
-const giftList = (k, key) => TICKET.flatMap(t => [t[1], t[2]]).filter(c => c[0] === k).map(c => { const v = c.slice(2), g = lvGift(c), has = owns(c), on = has && lvOn()[key] === v; return { n: k === 'p' ? v.replace('*', '') : g[2], sub: has ? 'Biletin hədiyyəsi' : 'Biletdən gəlir', em: on ? 'Taxılıb' : has ? 'Tax' : lvStep(c), no: !has, on, go: () => lvUse(c, true) }; });
+const giftList = (k, key) => TICKET.flatMap(t => [t[1], t[2]]).filter(c => c[0] === k).map(c => { const v = c.slice(2), g = lvGift(c), has = owns(c), on = has && lvOn()[key] === v; return { n: k === 'p' ? v.replace('*', '') : g[2], sub: lvFree ? '' : has ? 'Biletin hədiyyəsi' : 'Biletdən gəlir', em: on ? 'Taxılıb' : has ? 'Tax' : lvStep(c), no: !has, on, go: () => lvUse(c, true) }; });
 function modOpen(on) { $('carv').classList.toggle('mod', on); if (on) { modDraw(true); Cam.gyaw = modTab === 'neon' ? .9 : .62; } showCar(); }
 function modDraw(top) {
   const c = CAR; $('cpul').textContent = `Oyun pulun: ${lv.pul | 0}`; $('mtab').innerHTML = [...GPARTS, ...LOOKS].map(p => `<button data-v="${p.id}" aria-pressed="${p.id === modTab}">${p.n}</button>`).join(''); const p = GPARTS.find(q => q.id === modTab), o = $('mopt'), at = o.scrollLeft; let L;
@@ -4422,7 +4444,7 @@ $('mopt').addEventListener('click', e => { const b = e.target.closest('.mo'); if
 $('cmod').onclick = () => { snd.click(); modOpen(true); };
 { const f = closeCars; closeCars = function (keep) { if ($('carv').classList.contains('mod')) { modOpen(false); return; } f(keep); }; }
 { const f = openCars; openCars = function () { $('carv').classList.remove('mod'); f(); }; }
-{ const f = showCar; showCar = function () { f(); const m = $('carv').classList.contains('mod'); $('cmod').hidden = !carOpen(CAR.id); if (m) $('cinfo').querySelector('#clk').textContent = ''; $('cpul').hidden = !m; $('cx').textContent = m ? 'Hazırdır' : 'Geri'; }; }
+{ const f = showCar; showCar = function () { f(); const m = $('carv').classList.contains('mod'); $('cmod').hidden = !carOpen(CAR.id); if (m) $('cinfo').querySelector('#clk').textContent = ''; $('cpul').hidden = !m || lvFree; $('cx').textContent = m ? 'Hazırdır' : 'Geri'; }; }
 Object.assign(window.__lv, { GPARTS, LOOKS, tuned, t100, topOf, modOpen, modBuy, modDraw, stOf, hasSt, priceOf, tab: v => { modTab = v; } });
 /* ---------- 9zl. the garage, looks: paint, wheels, spoiler, windows, lamps. Needs 9z.js and 9zg.js, and the bodies of karoser.js: Look.of(id) is asked by setCar, applyLook() shows a change.
    Without karoser.js only the paint tab is there. What is bought stands in lv.up[car] as 'o:<kind>:<value>': 1, what is worn as <kind>. ---------- */
@@ -4444,9 +4466,9 @@ if (hasLook) {
   const f = setPaint; setPaint = function () { f(); if (uFin.value.x < 2.5) uFin.value.x = 0; applyLook(); };
 }
 const SHOPKEY = ['wheel', 'rim', 'spoiler', 'tint', 'lamp', 'cal'].filter(k => hasLook && SHOP[k]), shopPrice = (c, p) => Math.round(p * priceF(c) / 5) * 5;
-for (const k of SHOPKEY) LOOKS.splice(LOOKS.length - 2, 0, { id: k, n: SHOP[k][0], list: () => { const c = CAR, u = lvOn(), now = u[k] || ''; return SHOP[k][1].map(([v, n, p]) => { const has = !p || u[`o:${k}:${v}`], pr = shopPrice(c, p), on = now === v; return { n, sub: has ? v ? 'Alınıb' : 'Maşının özününki' : 'Bu maşın üçün', em: on ? 'Taxılıb' : has ? 'Tax' : `${pr} pul`, on, sw: v[0] === '#' ? v : '', dim: !has && lv.pul < pr, go: () => { if (!has) { if (lv.pul < pr) { Full.say(`Daha ${kmT((pr - lv.pul) / GOLD.perKm)} sür, pulun çatacaq`); return false; } lv.pul -= pr; u[`o:${k}:${v}`] = 1; } u[k] = v; applyLook(); } }; }); } });
+for (const k of SHOPKEY) LOOKS.splice(LOOKS.length - 2, 0, { id: k, n: SHOP[k][0], list: () => { const c = CAR, u = lvOn(), now = u[k] || ''; return SHOP[k][1].map(([v, n, p]) => { const has = lvFree || !p || u[`o:${k}:${v}`], pr = shopPrice(c, p), on = now === v; return { n, sub: has ? v ? lvFree ? '' : 'Alınıb' : 'Maşının özününki' : 'Bu maşın üçün', em: on ? 'Taxılıb' : has ? 'Tax' : `${pr} pul`, on, sw: v[0] === '#' ? v : '', dim: !has && lv.pul < pr, go: () => { if (!has) { if (lv.pul < pr) { Full.say(`Daha ${kmT((pr - lv.pul) / GOLD.perKm)} sür, pulun çatacaq`); return false; } lv.pul -= pr; u[`o:${k}:${v}`] = 1; } u[k] = v; applyLook(); } }; }); } });
 /* the paints: the ordinary ones are free, the special ones come from the tickets */
-LOOKS.unshift({ id: 'paint', n: 'Rəng', list: () => PAINTS.map(([n, c], i) => { const k = i >= PBASE ? SPKEY[i - PBASE] : '', has = !k || owns('r:' + k), on = paintOf() === i; return { n, sub: k ? has ? 'Biletin hədiyyəsi' : 'Biletdən gəlir' : 'Adi rəng', em: on ? 'Seçilib' : has ? 'Rənglə' : lvStep('r:' + k), no: !has, on, sw: k ? lvSw(k) : c, go: () => { if (CAR.v) { opt.cpaint[CAR.id] = i; store.set('cpaint', opt.cpaint); } else { opt.paint = i; store.set('paint', i); } setPaint(); } }; }) });
+LOOKS.unshift({ id: 'paint', n: 'Rəng', list: () => PAINTS.map(([n, c], i) => { const k = i >= PBASE ? SPKEY[i - PBASE] : '', has = !k || owns('r:' + k), on = paintOf() === i; return { n, sub: k ? lvFree ? 'Xüsusi rəng' : has ? 'Biletin hədiyyəsi' : 'Biletdən gəlir' : 'Adi rəng', em: on ? 'Seçilib' : has ? 'Rənglə' : lvStep('r:' + k), no: !has, on, sw: k ? lvSw(k) : c, go: () => { if (CAR.v) { opt.cpaint[CAR.id] = i; store.set('cpaint', opt.cpaint); } else { opt.paint = i; store.set('paint', i); } setPaint(); } }; }) });
 Object.assign(window.__lv, { SHOP, SHOPKEY, hasLook });
 /* ---------- 9t. turn signals of the own car: left, right, both. SIG.k: 0 off, 1 left, 2 right, 3 hazard lights. lit = lamps burn at this moment.
    Keys Z, X, H; three buttons on every screen. A signal goes out by itself after the bend; the autopilot signals before the bends of its route. ---------- */
