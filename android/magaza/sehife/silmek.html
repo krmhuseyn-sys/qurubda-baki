@@ -1,0 +1,26 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index"><title>Qürubda Bakı: hesabı silmək / delete account</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#141b24;color:#fbf7f1;font:17px/1.5 system-ui,sans-serif}main{max-width:660px;margin:0 auto;padding:28px 20px 60px}h1{font-size:28px;line-height:1.2;margin:0 0 4px}h2{font-size:20px;margin:28px 0 6px}ul,ol{padding-left:22px;margin:6px 0}li{margin:5px 0}a{color:#6fd3ff}.d{color:#aeb7c2}form{background:#1d2733;border-radius:14px;padding:16px;margin:12px 0}label{display:block;margin-bottom:6px}input{box-sizing:border-box;width:100%;font:600 20px/1.3 ui-monospace,monospace;letter-spacing:.06em;padding:12px;border-radius:10px;border:1px solid #4a5a6c;background:#0f151c;color:#fff;text-transform:uppercase}button{font:600 17px/1.2 system-ui,sans-serif;margin-top:12px;min-height:48px;width:100%;border:0;border-radius:10px;background:#e5484d;color:#fff}button:disabled{opacity:.6}#o{min-height:1.5em;margin:10px 0 0;font-weight:600}</style>
+<main><h1>Hesabını və məlumatını sil</h1><p class="d">Qürubda Bakı oyunu. Tərtibatçı: {{TERTIBATCI}} · <a href="#en">English</a></p>
+<h2>Oyunun içində</h2><p>Baş səhifədə ləqəbinə bas, <b>"Məni bazadan sil"</b> seç və təsdiqlə. Hər şey dərhal silinir.</p>
+<h2>Oyun telefonunda yoxdursa</h2><p>Oyunun sənə verdiyi 16 işarəlik kodu yaz.</p>
+<form id="f"><label for="k">Kod / Code</label><input id="k" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX XXXX XXXX XXXX"><button id="b">Hesabımı sil / Delete my account</button><p id="o" role="status"></p></form>
+<h2>Kod itibsə</h2><p><a href="mailto:{{POCT}}">{{POCT}}</a> ünvanına ləqəbini və onu təxminən nə vaxt seçdiyini yaz. 30 gün ərzində silinir. Başqasının hesabı silinməsin deyə əlavə sual verə bilərik.</p>
+<h2>Nə silinir</h2><ul><li>Ləqəbin və şəhərlərə çatma vaxtların</li><li>Oyununun yaddaşı və onun ehtiyat surətləri</li><li>Qruplardakı yerin və oyundakı son yerin</li><li>Açarının izi, bağlamısansa, Google ünvanın</li></ul><p>Heç nə saxlanmır. İnternet ünvanının şifrəli izi bir gündən sonra öz-özünə silinir. Telefonundakı yaddaş oyunu siləndə gedir.</p>
+<h2 id="en" lang="en">Delete your Qürubda Bakı account and data</h2><div lang="en"><p><b>In the game:</b> tap your nickname on the start page, choose <b>"Məni bazadan sil"</b> (delete me from the database) and confirm. Everything is deleted at once.</p><p><b>Without the game:</b> type the 16-character code that the game gave you into the box above. <b>Code lost:</b> write your nickname and about when you chose it to <a href="mailto:{{POCT}}">{{POCT}}</a>. It is deleted within 30 days.</p><p><b>Deleted:</b> nickname, times, saved game with its backup copies, group and last place in the game, the hash of your key and, if you linked one, your Google address. Nothing is kept. The hashed trace of your internet address goes by itself after one day.</p></div>
+<p><a href="./mexfilik.html">Məxfilik / Privacy</a></p></main>
+<script>
+(() => { const $ = i => document.getElementById(i), say = t => { $('o').textContent = t; }; let sure = '';
+  const fix = s => s.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V').replace(/[^0-9A-Z]/g, '');
+  $('k').oninput = () => { sure = ''; $('b').textContent = 'Hesabımı sil / Delete my account'; say(''); };
+  $('f').onsubmit = async e => { e.preventDefault(); const k = fix($('k').value);
+    if (!/^[0-9A-HJKMNP-TV-Z]{16}$/.test(k)) { say('Kod 16 işarə olmalıdır. The code has 16 characters.'); return; }
+    if (sure !== k) { sure = k; $('b').textContent = 'Bir də bas, silinsin / Press again to delete'; say('Bunu geri qaytarmaq olmur. This can not be undone.'); return; }
+    $('b').disabled = true; say('Silinir… Deleting…');
+    try { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('qurubda-baki|1|' + k)));
+      const r = await fetch('https://asuinssqzubrdkvbzpgs.supabase.co/rest/v1/rpc/qb_sil', { method: 'POST', headers: { apikey: 'sb_publishable_pgDOO8SmCRaaSPqOcloyAw_VPESAugj', 'content-type': 'application/json' }, body: JSON.stringify({ p_token: [...h].map(b => b.toString(16).padStart(2, '0')).join('') }), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) throw 0; const v = await r.json();
+      if (v && v.silindi) { say('Silindi. Bazada səndən heç nə qalmadı. Deleted.'); $('k').value = ''; } else say('Bu kodla hesab yoxdur. No account with this code.');
+    } catch (x) { say('Alınmadı, interneti yoxla və bir də cəhd et. It did not work, please try again.'); }
+    sure = ''; $('b').disabled = false; $('b').textContent = 'Hesabımı sil / Delete my account'; };
+})();
+</script></html>

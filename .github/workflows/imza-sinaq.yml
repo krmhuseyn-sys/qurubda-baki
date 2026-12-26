@@ -1,0 +1,32 @@
+# Tries android/imza/imzala.bat on Windows with a throwaway key and a small made-up bundle. No real key ever comes here.
+name: Imza sinaq
+on:
+  push:
+    branches: [android]
+    paths: ['android/imza/**', '.github/workflows/imza-sinaq.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: android/imza
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - name: Try it
+        shell: pwsh
+        env: { QB_SINAQ: 1 }
+        run: |
+          $d = "$env:RUNNER_TEMP\İmza sınağı (1)"; New-Item -ItemType Directory $d | Out-Null; Copy-Item android\imza\imzala.bat $d
+          $env:QB_QOVLUQ = "$env:RUNNER_TEMP\açar qovluğu"
+          function Go($in) { ($in -join "`r`n") + "`r`n" | cmd /c "`"$d\imzala.bat`"" 2>&1 | Out-Host; return $LASTEXITCODE }
+          $a = Go @(); "no bundle: $a"; if ($a -ne 3) { exit 1 }
+          Set-Content "$d\x.txt" ("made up " * 5000); Push-Location $d; & "$env:JAVA_HOME\bin\jar.exe" cMf qurubda-magaza-imzasiz.aab x.txt; Pop-Location
+          $a = Go @('sinaq-parol-1', 'sinaq-parol-1', 'sinaq-parol-1'); "new key and signing: $a"; if ($a -ne 0 -or !(Test-Path "$d\qurubda-magaza.aab")) { exit 1 }
+          $a = Go @('sinaq-parol-1'); "second signing, same key: $a"; if ($a -ne 0) { exit 1 }
+          $a = Go @('sehv-parol'); "wrong password: $a"; if ($a -ne 1 -or (Test-Path "$d\qurubda-magaza.aab")) { exit 1 }
+          'ALL OK'
