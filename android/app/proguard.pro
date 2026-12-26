@@ -1,0 +1,1 @@
+-keepclassmembers class io.github.krmhuseynsys.qurubdabaki.Bridge { @android.webkit.JavascriptInterface <methods>; }

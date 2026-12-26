@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gonder">Göndər</string>
+    <string name="webview_kohne">Oyun üçün \"Android System WebView\" tətbiqi yenilənməlidir. Play Store-da yenilə, sonra oyunu yenidən aç.</string>
+    <string name="yenile">Yenilə</string>
+</resources>

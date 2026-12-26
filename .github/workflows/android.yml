@@ -1,0 +1,29 @@
+# Builds the Android app (android/) from the game in this repository. Free on public repositories.
+# Results: the page of the run, "Artifacts". No signing key is used or stored here: the release bundle is signed on Kərəm's own computer.
+name: Android
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:bundleRelease :app:lintRelease
+          ls -l app/build/outputs/apk/debug app/build/outputs/bundle/release
+      - uses: actions/upload-artifact@v5
+        with: { name: sinaq-apk, path: android/app/build/outputs/apk/debug/app-debug.apk, compression-level: 0, retention-days: 30 }
+      - uses: actions/upload-artifact@v5
+        with: { name: magaza-aab-imzasiz, path: android/app/build/outputs/bundle/release/app-release.aab, compression-level: 0, retention-days: 30 }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: lint, path: android/app/build/reports/lint-results-release.*, if-no-files-found: ignore, retention-days: 14 }

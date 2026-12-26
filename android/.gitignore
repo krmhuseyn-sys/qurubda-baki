@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+# the release key and its password never go into the repository
+*.jks
+*.keystore
+*.p12
+key.properties
