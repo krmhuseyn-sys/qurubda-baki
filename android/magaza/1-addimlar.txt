@@ -48,6 +48,7 @@ Mağaza faylı sənin açarınla imzalanmalıdır. Açar yalnız səndə qalır,
 1. Başlat menyusunda "Terminal" aç, bu sətri yapışdır və Enter bas (pulsuz Java qurulur):
    winget install EclipseAdoptium.Temurin.21.JDK
 2. "qurubda-magaza-imzasiz.aab" və "imzala.bat" fayllarını eyni qovluğa qoy.
+   Birincinin linkini hesabın açılanda verəcəyəm ki, oyunun ən son halı olsun. "imzala.bat" bu paketin içindədir.
 3. "imzala.bat"a iki dəfə bas. Birinci dəfə yeni parol soruşur, onu özün fikirləş.
    Windows "naməlum proqram" yazsa: "Ətraflı", sonra "Yenə də işə sal".
 4. Sonda "HAZIRDIR" yazılır. Play Console-a "qurubda-magaza.aab" yüklənir.
