@@ -22,11 +22,12 @@ jobs:
         env: { QB_SINAQ: 1 }
         run: |
           $d = "$env:RUNNER_TEMP\İmza sınağı (1)"; New-Item -ItemType Directory $d | Out-Null; Copy-Item android\imza\imzala.bat $d
-          $env:QB_QOVLUQ = "$env:RUNNER_TEMP\açar qovluğu"
+          $env:QB_QOVLUQ = "$env:RUNNER_TEMP\Kərəm açarı"
           function Go($in) { ($in -join "`r`n") + "`r`n" | cmd /c "`"$d\imzala.bat`"" 2>&1 | Out-Host; return $LASTEXITCODE }
           $a = Go @(); "no bundle: $a"; if ($a -ne 3) { exit 1 }
           Set-Content "$d\x.txt" ("made up " * 5000); Push-Location $d; & "$env:JAVA_HOME\bin\jar.exe" cMf qurubda-magaza-imzasiz.aab x.txt; Pop-Location
           $a = Go @('sinaq-parol-1', 'sinaq-parol-1', 'sinaq-parol-1'); "new key and signing: $a"; if ($a -ne 0 -or !(Test-Path "$d\qurubda-magaza.aab")) { exit 1 }
           $a = Go @('sinaq-parol-1'); "second signing, same key: $a"; if ($a -ne 0) { exit 1 }
           $a = Go @('sehv-parol'); "wrong password: $a"; if ($a -ne 1 -or (Test-Path "$d\qurubda-magaza.aab")) { exit 1 }
+          Get-ChildItem $d, $env:QB_QOVLUQ | Select-Object Name, Length | Out-Host; if (Test-Path "$env:QB_QOVLUQ\*.tmp") { exit 1 }
           'ALL OK'

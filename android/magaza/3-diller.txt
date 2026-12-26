@@ -1,0 +1,28 @@
+QÜRUBDA BAKI: HANSI DİL NƏ VERİR
+26 dekabr 2026
+
+İNDİ OYUN NƏDƏ YAZILIB
+- JavaScript: oyunun özü, təxminən 1,2 MB kod. Şəkli telefonun qrafika çipi çəkir (three.js, WebGL 2).
+- Rust: küçə və binaları quran arxa hissə. Bu artıq canlı oyunun içindədir.
+- Java: yeni Android tətbiqi. Tam ekran, geri düyməsi, səs, paylaşmaq, dəvət linkləri, internetsiz açılma.
+
+ÖLÇÜLMÜŞ RƏQƏMLƏR (bizim kompüterdə, telefonda yox)
+- Eyni hesablama dövrü: JavaScript 23-24 ms, C 21 ms, C++ 21-24 ms, Rust 21-24 ms. Dilin özü cəmi 10% civarında fərq verir.
+- Rust-a keçən hissədə Bakının ilk küçələri 1,3 saniyə əvəzinə 0,4 saniyəyə qurulur. FPS isə dəyişmir.
+- Kadrın böyük hissəsi oyunun öz hesablamasına yox, çəkilişə gedir (sınaqda 32 ms-dən 4,2 ms oyunun kodu idi).
+- C# və Java ölçülməyib.
+
+SIFIRDAN YAZMAQ (təxmindir, ölçülməyib)
+- C++: çəkilişin prosessor tərəfini azalda bilər. Əvəzində bütün oyun yenidən yazılır və yoxlanır, brauzerdəki oyun ayrıca qalır.
+  Ləngidən qrafika çipidirsə, FPS demək olar dəyişmir, çünki çəkiləcək şəkil eynidir.
+- C# (Unity): şəhər, maşınlar, işıq və idarə yenidən qurulur, görünüş indiki ilə eyni alınmaya bilər. Brauzer versiyası ağırlaşır.
+- Hansının xeyri olacağını "FPS sınağı" göstərir: prosessor ləngidirsə, C++/Rust-a baxmağa dəyər, qrafika çipi ləngidirsə, dəyməz.
+
+ANDROID ÜÇÜN YOLLAR
+1. Java tətbiqi, oyun içində (seçilən): internetsiz işləyir, geri düyməsi, səs və dəvət linkləri düzgün işləyir, yer 241 MB (Google-un həddi 500 MB).
+2. Trusted Web Activity (Chrome-un içində sayt): qurmaq asandır, amma oyun hər telefonda saytdan yüklənir, ilk açılış internet istəyir.
+3. Sıfırdan C++ və ya Unity: yuxarıdakı səbəblərə görə indi yox.
+
+ÖZÜN ÖYRƏNMƏK ÜÇÜN
+Məqsədin fintech olduğuna görə Java ilə başlamaq yaxşı seçimdir: banklar onu çox işlədir, sənin tətbiqində də artıq oxumaq üçün kiçik, real nümunə var
+(android/app/src/main/java, 421 sətir).

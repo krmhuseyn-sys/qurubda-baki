@@ -24,7 +24,9 @@ echo  İki dəfə eyni parolu yaz (ən azı 6 işarə). Yazanda ekranda görünm
 echo  Parolu kağıza da yaz. Heç kimə, mənə də göndərmə.
 echo.
 if not exist "%QB_QOVLUQ%" mkdir "%QB_QOVLUQ%"
-"%JB%keytool.exe" -genkeypair -keystore "%ACAR%" -storetype PKCS12 -alias yukleme -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 10000 -dname "CN=Qurubda Baki"
+rem  Java can't take letters like ə and ş in a path that is typed to it, so it works inside the folder with plain names.
+cd /d "%QB_QOVLUQ%" || goto xeta
+"%JB%keytool.exe" -genkeypair -keystore qurubda-yukleme.jks -storetype PKCS12 -alias yukleme -keyalg RSA -keysize 2048 -sigalg SHA256withRSA -validity 10000 -dname "CN=Qurubda Baki"
 if errorlevel 1 goto xeta
 if not exist "%ACAR%" goto xeta
 
@@ -32,11 +34,15 @@ if not exist "%ACAR%" goto xeta
 echo.
 echo  Fayl imzalanır. Açarın parolunu yaz. Fayl böyükdür, bir neçə dəqiqə çəkə bilər.
 echo.
+cd /d "%QB_QOVLUQ%" || goto xeta
 if exist "%CIXIS%" del "%CIXIS%"
-"%JB%jarsigner.exe" -keystore "%ACAR%" -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "%CIXIS%" "%GIRIS%" yukleme >"%TEMP%\qb-imza.txt"
+copy /y "%GIRIS%" giris.tmp >nul || goto xeta
+"%JB%jarsigner.exe" -keystore qurubda-yukleme.jks -sigalg SHA256withRSA -digestalg SHA-256 -signedjar cixis.tmp giris.tmp yukleme >"%TEMP%\qb-imza.txt"
 if errorlevel 1 goto xeta
-"%JB%jarsigner.exe" -verify "%CIXIS%" | findstr /C:"jar verified" >nul
+"%JB%jarsigner.exe" -verify cixis.tmp | findstr /C:"jar verified" >nul
 if errorlevel 1 goto xeta
+move /y cixis.tmp "%CIXIS%" >nul || goto xeta
+del giris.tmp
 
 echo.
 echo  HAZIRDIR: %CIXIS%
@@ -58,6 +64,8 @@ echo.
 echo  "qurubda-magaza-imzasiz.aab" bu faylın yanında deyil. Onu bu qovluğa köçür: %YER%
 set "KOD=3" & goto dayan
 :xeta
+if exist "%QB_QOVLUQ%\giris.tmp" del "%QB_QOVLUQ%\giris.tmp"
+if exist "%QB_QOVLUQ%\cixis.tmp" del "%QB_QOVLUQ%\cixis.tmp"
 echo.
 echo  Alınmadı. Çox vaxt səbəb səhv yazılan paroldur, yenidən sına. Olmasa, bu pəncərənin şəklini mənə göndər.
 set "KOD=1" & goto dayan
