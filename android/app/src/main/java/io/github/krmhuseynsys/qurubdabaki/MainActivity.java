@@ -1,5 +1,6 @@
 package io.github.krmhuseynsys.qurubdabaki;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -204,7 +205,8 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("!!(window.__qb&&__qb.back())", v -> { if (!"true".equals(v)) moveTaskToBack(true); });
     }
 
-    @SuppressWarnings("deprecation") @Override public void onBackPressed() { back(); }   /* before Android 13 */
+    /* before Android 13; later ones go through the callback in onCreate */
+    @SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation") @Override public void onBackPressed() { back(); }
 
     /* ---------- coming and going ---------- */
 

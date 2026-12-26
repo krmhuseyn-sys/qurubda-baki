@@ -6,3 +6,5 @@ local.properties
 *.keystore
 *.p12
 key.properties
+*.apk
+*.aab

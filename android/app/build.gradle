@@ -36,7 +36,7 @@ android {
     sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('site').get().asFile] } }
     /* the bundle must not split by language: the texts are inside the game */
     bundle { language { enableSplit = false } }
-    lint { abortOnError = true; checkReleaseBuilds = true }
+    lint { abortOnError = true; checkReleaseBuilds = true; textReport = true }
 }
 
 /* The game itself is not kept twice: it is taken from the top of this repository at every build */

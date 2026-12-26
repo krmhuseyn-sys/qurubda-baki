@@ -1,4 +1,4 @@
-# Builds the Android app (android/) from the game in this repository. Free on public repositories.
+# Builds the Android app (android/) from the game in this repository and tries it on an emulator. Free on public repositories.
 # Results: the page of the run, "Artifacts". No signing key is used or stored here: the release bundle is signed on Kərəm's own computer.
 name: Android
 on:
@@ -11,19 +11,30 @@ concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - name: Build
         working-directory: android
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:bundleRelease :app:lintRelease
-          ls -l app/build/outputs/apk/debug app/build/outputs/bundle/release
-      - uses: actions/upload-artifact@v5
-        with: { name: sinaq-apk, path: android/app/build/outputs/apk/debug/app-debug.apk, compression-level: 0, retention-days: 30 }
-      - uses: actions/upload-artifact@v5
-        with: { name: magaza-aab-imzasiz, path: android/app/build/outputs/bundle/release/app-release.aab, compression-level: 0, retention-days: 30 }
-      - uses: actions/upload-artifact@v5
-        if: always()
-        with: { name: lint, path: android/app/build/reports/lint-results-release.*, if-no-files-found: ignore, retention-days: 14 }
+          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:bundleRelease
+          cp app/build/outputs/apk/debug/app-debug.apk qurubda-sinaq.apk; cp app/build/outputs/bundle/release/app-release.aab qurubda-magaza-imzasiz.aab
+          ls -l *.apk *.aab; sha256sum *.apk *.aab
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging qurubda-sinaq.apk | grep -v "^application-label-" | head -40
+      - uses: actions/upload-artifact@v7
+        with: { path: android/qurubda-sinaq.apk, archive: false, retention-days: 30 }
+      - uses: actions/upload-artifact@v7
+        with: { path: android/qurubda-magaza-imzasiz.aab, archive: false, retention-days: 30 }
+      - name: Lint
+        working-directory: android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --console=plain :app:lintRelease > /tmp/lint.log 2>&1 && R=0 || R=1
+          cat app/build/reports/lint-results-release.txt || tail -40 /tmp/lint.log; exit $R
+      - name: Emulator
+        if: ${{ !cancelled() }}
+        run: bash android/tools/emulyator.sh 35 android/qurubda-sinaq.apk "$RUNNER_TEMP/sekiller"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: emulyator, path: '${{ runner.temp }}/sekiller', if-no-files-found: ignore, retention-days: 14 }
