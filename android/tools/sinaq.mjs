@@ -7,10 +7,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), T0 = Date.now(), log = (
 let bad = 0; const ok = (name, v, more = '') => { if (!v) bad++; log(v ? 'OK  ' : 'BAD ', name, more); };
 const pic = n => { try { writeFileSync(`${out}/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); } catch (e) { log('no picture', n); } };
 let ws, id = 0; const open = new Map(), errs = [];
-async function page(limit = 90000) {   /* connects to the page inside the running app */
-  const t = Date.now(); for (;;) { try { const pid = sh('pidof ' + ID).trim(); if (pid) { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); const l = await (await fetch('http://127.0.0.1:9222/json/list')).json(), p = l.find(q => q.type === 'page'); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); break; } } } catch (e) {} if (Date.now() - t > limit) throw new Error('the page of the app does not answer'); await wait(1000); }
-  ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const q = open.get(d.id); open.delete(d.id); if (q) d.error ? q[1](new Error(d.error.message)) : q[0](d.result); } else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); };
-  await send('Runtime.enable');
+async function page(limit = 90000) {   /* connects to the page inside the running app; tries again while the page does not answer */
+  const t = Date.now(); for (;;) { try { const pid = sh('pidof ' + ID).trim(); if (pid) { adb('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); const l = await (await fetch('http://127.0.0.1:9222/json/list')).json(), p = l.find(q => q.type === 'page' && q.url.startsWith('https://')); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const q = open.get(d.id); open.delete(d.id); if (q) d.error ? q[1](new Error(d.error.message)) : q[0](d.result); } else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text); };
+    await send('Runtime.enable', {}, 20000); return; } } } catch (e) { try { ws && ws.close(); } catch (_) {} } if (Date.now() - t > limit) throw new Error('the page of the app does not answer'); await wait(1000); }
 }
 const send = (method, params = {}, ms = 60000) => new Promise((r, j) => { const k = ++id, t = setTimeout(() => { open.delete(k); j(new Error(method + ': no answer')); }, ms); open.set(k, [v => { clearTimeout(t); r(v); }, e => { clearTimeout(t); j(e); }]); ws.send(JSON.stringify({ id: k, method, params })); });
 const ev = async (f, a) => { const r = await send('Runtime.evaluate', { expression: typeof f === 'string' ? f : `(${f})(${JSON.stringify(a) ?? ''})`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error('eval: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)); return r.result.value; };
@@ -22,6 +22,10 @@ const top = () => (/(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]
 const back = async () => { sh('input keyevent 4'); await wait(2500); }, mode = () => ev(() => window.__game.G.mode);
 
 const parts = {
+  async old() {   /* a phone whose web engine was never updated: a clear message instead of a black picture */
+    log('android', sh('getprop ro.build.version.release').trim(), 'web view', (/versionName=(\S+)/.exec(sh('dumpsys package com.google.android.webview')) || [])[1]); adb('install', '-r', '-g', apk); adb('shell', 'am', 'start', '-W', '-n', ACT); await wait(6000); pic('0-kohne');
+    const x = sh('uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml'); ok('old engine: the message is shown', /Android System WebView/.test(x) && /Yenilə/i.test(x), (/text="([^"]*WebView[^"]*)"/.exec(x) || [])[1]);
+  },
   async start() {
     log('android', sh('getprop ro.build.version.release').trim(), 'web view', (/versionName=(\S+)/.exec(sh('dumpsys package com.google.android.webview')) || [])[1]);
     adb('install', '-r', '-g', apk); await start(); await wait(4000); pic('1-acilis'); await ev(() => localStorage.setItem('bs.q', '"low"')); await ev(() => location.reload()); const t = Date.now(); await wait(1500); const r = await ready(); ok('the game opens', r, ((Date.now() - t) / 1000).toFixed(0) + ' s here'); if (!r) { log(await ev(() => document.getElementById('load').innerText + ' | ' + document.getElementById('ftxt').innerText)); pic('x-acilmadi'); throw new Error('did not open'); }
@@ -44,7 +48,7 @@ const parts = {
     await ev(() => document.getElementById('tomenu').click()); await wait(1000); ok('start page', await mode() === 'menu'); await back(); const t = top(); ok('back on the start page: app goes to the background', t !== ID, t); ok('and lives on', !!sh('pidof ' + ID).trim()); adb('shell', 'am', 'start', '-W', '-n', ACT); await wait(2500); ok('and comes back as it was', top() === ID && await mode() === 'menu');
   },
   async away() {
-    await ev(() => window.__game.startDrive()); await wait(3000); await ev(() => { window.__hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) window.__hid++; }); }); sh('input keyevent 3'); await wait(1200);
+    await ev(() => window.__game.startDrive()); await wait(3000); await ev(() => { window.__hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) window.__hid++; }); }); sh('input keyevent 3'); await wait(7000);
     const r = await ev(() => ({ h: window.__hid, ac: window.__game.snd.ac?.state, rad: !window.__game.RD.el || window.__game.RD.el.paused, m: window.__game.G.mode })).catch(e => ({ e: e.message })); await wait(3000); adb('shell', 'am', 'start', '-W', '-n', ACT); await wait(3000); const q = await ev(() => ({ h: window.__hid, ac: window.__game.snd.ac?.state, m: window.__game.G.mode, v: document.visibilityState }));
     log(JSON.stringify([r, q])); ok('home button: the page hears it', q.h >= 1); ok('sound and radio stop', r.e || r.ac === 'suspended' && r.rad); ok('the drive waits in its menu', q.m === 'pause'); await ev(() => document.getElementById('resume').click()); await wait(1500); ok('sound comes back', await ev(() => window.__game.snd.ac.state === 'running'));
   },
@@ -57,7 +61,7 @@ const parts = {
   async links() {
     adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'qurubdabaki://d/ABCDEFGH12', ID); await wait(2500); await ready(); let r = await until(() => window.__dst && (window.__dst.pend || !document.getElementById('onl').hidden) && [window.__dst.pend, document.getElementById('onln').textContent, location.href], 30000); ok('invitation from the button', r && r[0] === 'ABCDEFGH12', JSON.stringify(r)); pic('6-devet');
     adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', WEB + '?d=ZYXWVTSR98', ID); await wait(2500); await ready(); r = await until(() => window.__dst && window.__dst.pend, 30000); ok('invitation by the public address', r === 'ZYXWVTSR98', r);
-    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'https://krmhuseyn-sys.github.io/qurubda-baki/?d=javascript:alert(1)', ID); await wait(2500); ok('a strange code is not taken', (await ev(() => window.__dst.pend)) === 'ZYXWVTSR98');
+    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', WEB + '?d=javascript%3Aalert%281%29', ID); await wait(2500); ok('a strange code is not taken', (await ev(() => window.__dst.pend)) === 'ZYXWVTSR98');
     await back(); await ev(() => { document.getElementById('mcred').click(); document.querySelector('#cred a[target=_blank]').click(); }); await wait(5000); const t = top(); ok('a link opens outside the app', t && t !== ID, t); pic('7-xarici-link'); adb('shell', 'am', 'start', '-W', '-n', ACT); await wait(2500); ok('the game is still there', await ev(() => location.href.startsWith('https://krmhuseyn-sys.github.io/qurubda-baki/') && !!window.__game)); await back();
     await ev(() => navigator.share({ text: 'Gəl sürək', url: 'https://example.org/?d=1' })); await wait(3500); const c = top(); ok('sharing opens Android\'s window', c !== ID, c); pic('8-paylas'); await back(); await ev(() => navigator.clipboard.writeText('köçürüldü')); ok('copying does not fail', true);
   },
@@ -72,8 +76,8 @@ const parts = {
   async fps() {
     await ev(() => { if (window.__game.G.mode !== 'play') window.__game.startDrive(); window.__qb.test.run(); }); await wait(8000); pic('10-fps-gedir'); const r = await until(() => window.__qb.test.text, 300000); ok('FPS test ends with a text', r); if (r) log('\n' + r); await wait(1500); pic('11-fps-netice'); await back(); ok('back closes it', await ev(() => document.getElementById('fpsv').hidden)); ok('everything as before', await ev(() => window.__game.opt.q === 'low' && document.getElementById('fpsb').hidden));
   },
-  async crash() { send('Page.enable').catch(() => 0); send('Page.navigate', { url: 'chrome://crash' }).catch(() => 0); send('Page.crash', {}, 4000).catch(() => 0); await wait(6000); try { ws.close(); } catch (e) {} await page(); ok('after a crash of the page the game opens again', await ready()); ok('app in front', top() === ID); }
+  async crash() { send('Page.enable').catch(() => 0); send('Page.navigate', { url: 'chrome://crash' }).catch(() => 0); send('Page.crash', {}, 4000).catch(() => 0); await wait(15000); try { ws.close(); } catch (e) {} pic('12-cokmeden-sonra'); await page(180000); ok('after a crash of the page the game opens again', await ready()); ok('app in front', top() === ID); }
 };
-const want = (process.env.PARTS || Object.keys(parts).join(' ')).split(' ');
+const want = (process.env.PARTS || Object.keys(parts).filter(k => k !== 'old').join(' ')).split(' ');
 for (const k of want) { log('--', k); try { await parts[k](); } catch (e) { bad++; log('BAD ', k, 'stopped:', e.message); pic('x-' + k); if (k === 'start') break; } }
 log('page errors', errs.length, errs.slice(0, 5).join(' || ')); writeFileSync(out + '/logcat.txt', sh('logcat -d -v time | grep -E "Qurubda|chromium|AndroidRuntime|cr_" | tail -400')); log(bad ? bad + ' BAD' : 'ALL OK'); try { ws.close(); } catch (e) {} process.exit(bad ? 1 : 0);

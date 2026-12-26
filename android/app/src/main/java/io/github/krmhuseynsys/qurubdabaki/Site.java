@@ -65,7 +65,10 @@ final class Site {
         }
     }
 
-    /** songs are asked for piece by piece: "Range: bytes=from-to" */
+    /**
+     * Songs are asked for piece by piece: "Range: bytes=from-to". The web view itself skips to "from" in the stream and stops at "to",
+     * so it always gets the whole file; what it needs from here are the status 206 and the right "Content-Range".
+     */
     private WebResourceResponse sound(String name, String type, String range, Map<String, String> head) throws IOException {
         AssetFileDescriptor f = assets.openFd(name);
         long size = f.getLength(), from = 0, to = size - 1;
@@ -77,22 +80,12 @@ final class Site {
                 String a = range.substring(6, d).trim(), b = range.substring(d + 1).trim();
                 if (a.isEmpty()) from = Math.max(0, size - Long.parseLong(b));
                 else { from = Long.parseLong(a); if (!b.isEmpty()) to = Math.min(to, Long.parseLong(b)); }
-                part = true;
-            } catch (RuntimeException e) { from = 0; to = size - 1; }
-            if (from > to) {
-                f.close();
-                head.put("Content-Range", "bytes */" + size);
-                return new WebResourceResponse(type, null, 416, "Range Not Satisfiable", head, new ByteArrayInputStream(new byte[0]));
-            }
+                part = from <= to;
+            } catch (RuntimeException e) { /* not a range that can be read: the whole song */ }
         }
-        InputStream in = f.createInputStream();
-        long skip = from;
-        while (skip > 0) { long n = in.skip(skip); if (n <= 0) throw new IOException("skip"); skip -= n; }
-        long len = to - from + 1;
-        head.put("Content-Length", Long.toString(len));
-        if (!part) return new WebResourceResponse(type, null, 200, "OK", head, in);
+        if (!part) return new WebResourceResponse(type, null, 200, "OK", head, f.createInputStream());
         head.put("Content-Range", "bytes " + from + "-" + to + "/" + size);
-        return new WebResourceResponse(type, null, 206, "Partial Content", head, new Piece(in, len));
+        return new WebResourceResponse(type, null, 206, "Partial Content", head, f.createInputStream());
     }
 
     private static String header(WebResourceRequest q, String name) {
@@ -102,15 +95,5 @@ final class Site {
 
     private static WebResourceResponse missing() {
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(new byte[0]));
-    }
-
-    /** the first {@code left} bytes of a stream */
-    private static final class Piece extends InputStream {
-        private final InputStream in; private long left;
-        Piece(InputStream in, long left) { this.in = in; this.left = left; }
-        @Override public int read() throws IOException { if (left <= 0) return -1; int b = in.read(); if (b >= 0) left--; return b; }
-        @Override public int read(byte[] b, int off, int len) throws IOException { if (left <= 0) return -1; int n = in.read(b, off, (int) Math.min(len, left)); if (n > 0) left -= n; return n; }
-        @Override public int available() throws IOException { return (int) Math.min(in.available(), left); }
-        @Override public void close() throws IOException { in.close(); }
     }
 }
