@@ -3,7 +3,7 @@
 set -e; API=$1; APK=$2; OUT=$3; IMG="system-images;android-$API;google_apis;x86_64"; S=$ANDROID_HOME; B=$(ls -d $S/cmdline-tools/*/bin | tail -1)
 export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-which convert >/dev/null || sudo apt-get install -y -q imagemagick > /tmp/apt.log 2>&1 || true
+which convert >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q imagemagick) > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log
 (yes 2>/dev/null || true) | $B/sdkmanager --install "$IMG" emulator platform-tools > /tmp/sdk.log 2>&1 || { tail -5 /tmp/sdk.log; exit 1; }
 echo no | $B/avdmanager -s create avd -n t -k "$IMG" --force
 C=$ANDROID_AVD_HOME/t.avd/config.ini

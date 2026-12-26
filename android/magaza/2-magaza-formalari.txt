@@ -1,0 +1,170 @@
+QÜRUBDA BAKI: MAĞAZA FORMALARI, KÖÇÜRÜB YAPIŞDIRMAQ ÜÇÜN
+Sual başqa cür yazılıbsa və tərəddüd etsən, ekran şəklini mənə göndər. Cavabların doğru olmasına görə hesab sahibi cavabdehdir, göndərməzdən əvvəl oxu.
+
+======================================
+1. YENİ TƏTBİQ (Create app)
+======================================
+App name: Qürubda Bakı
+Default language: Azerbaijani (az-AZ)
+App or game: Game
+Free or paid: Free   (DİQQƏT: pulsuz seçilən oyunu sonra pullu etmək olmur)
+Bəyanatlar: özün oxu və işarələ.
+
+======================================
+2. MAĞAZA SƏHİFƏSİ (Main store listing)
+======================================
+--- QISA TƏSVİR (azərbaycanca) ---
+Bakının real küçələrində maşın sür, buradan Avropa yollarına çıx.
+
+--- TAM TƏSVİR (azərbaycanca) ---
+Qürubda Bakı real küçələri olan Bakıda açıq dünya sürüş oyunudur. Bulvar boyunca sür, Alov qüllələrinin yanından keç, İçərişəhərin ətrafında dolan, sonra şəhərdən çıxıb Azərbaycan, Gürcüstan və Türkiyə yollarından Avropaya qədər get.
+
+BAKI KÜÇƏ-KÜÇƏ
+• Bütün Bakı real küçə xəritəsi ilə qurulub
+• 76 tanınan yer: Alov qüllələri, Heydər Əliyev Mərkəzi, Bulvar, Fəvvarələr meydanı, Olimpiya stadionu və başqaları
+• Yollarda maşınlar, səkilərdə insanlar, axşam yanan pəncərələr
+
+BAKIDAN AVROPAYA
+• Kiçildilmiş real yollarla yüzlərlə şəhər
+• Lissabondan Moskvaya, Siciliyadan Norveç fyordlarına qədər
+• Hər şəhərə çatma vaxtın yazılır, istəsən başqa oyunçularla yarışırsan
+
+MAŞINLAR
+• 12 maşın: köhnə Qocadan idman maşını İldırıma qədər
+• Sürdüyün kilometrlər yeni maşınları və ölkələri açır
+• Salondan baxış, yan kameralar və 360° kamera
+
+SƏNİN SÜRÜŞÜN
+• Qürub, gecə, yağış və duman
+• 5 radio stansiyası, 69 mahnı
+• Sükan və pedallar ekrandadır, telefonu yan tutub sürürsən
+
+DOSTLARLA
+• Dəvət linki göndər, dostlarının maşınını yolda gör
+• Ləqəb istəyə bağlıdır, ləqəbsiz də oynamaq olur
+
+İnternet olmayanda da işləyir: xəritə, yollar və radio oyunun içindədir. İnternet yalnız rekordlar və dostlarla sürmək üçün lazımdır.
+
+Oyunda əsl pulla heç nə satılmır. Maşın, mağaza və yanacaqdoldurma adları uydurmadır. Oyun naviqasiya üçün deyil.
+
+Xəritə: © OpenStreetMap müəllifləri, Overture Maps Foundation. Bütün mənbələr və lisenziyalar oyunun "Lisenziyalar" səhifəsindədir.
+
+--- İNGİLİSCƏ SƏHİFƏ (Manage translations > English (United States)) ---
+App name: Qürubda Bakı: Drive in Baku
+Short description:
+Drive the real streets of Baku, then take the road across Europe.
+
+Full description:
+Qürubda Bakı ("Baku at Sunset") is an open world driving game set on the real street map of Baku. Follow the seaside boulevard, pass the Flame Towers, circle the Old City, then leave town and drive through Azerbaijan, Georgia and Türkiye all the way to Europe.
+
+BAKU, STREET BY STREET
+• The whole of Baku, built on its real street map
+• 76 known places: the Flame Towers, Heydar Aliyev Centre, the Boulevard, Fountains Square, the Olympic Stadium and more
+• Traffic on the roads, people on the pavements, windows that light up in the evening
+
+FROM BAKU TO EUROPE
+• Hundreds of towns joined by real roads, scaled down
+• From Lisbon to Moscow, from Sicily to the Norwegian fjords
+• Your time to every town is kept, and you can compare it with other players if you like
+
+CARS
+• 12 cars, from the old Qoca to the İldırım sports car
+• The kilometres you drive open new cars and countries
+• Cabin view, side cameras and a 360° camera
+
+YOUR DRIVE
+• Sunset, night, rain and fog
+• 5 radio stations with 69 songs
+• Steering wheel and pedals on the screen, made for a phone held sideways
+
+WITH FRIENDS
+• Send an invitation link and see your friends' cars on the road
+• A nickname is optional, you can play without one
+
+It works offline too: the map, the roads and the radio are inside the game. A connection is needed only for records and for driving with friends.
+
+Nothing is sold for real money. Car, shop and petrol station names are invented. The game is not a navigation tool. The game's own language is Azerbaijani.
+
+Map data: © OpenStreetMap contributors, Overture Maps Foundation. All sources and licences are listed inside the game under "Lisenziyalar".
+
+--- ŞƏKİLLƏR (şəkillər qovluğu) ---
+App icon: ikon-512.png
+Feature graphic: ortuk-1024x500.png
+Phone screenshots: sekil-1.jpg ... sekil-8.jpg (bu sıra ilə)
+7 və 10 düymlük planşet şəkilləri: eyni 8 şəkil olar.
+Video: boş burax.
+
+--- KATEQORİYA VƏ ƏLAQƏ (Store settings) ---
+Category: Racing
+Tags: Racing, Driving, Simulation (siyahıda olanları seç)
+Email: oyun üçün açdığın yeni Gmail
+Website: https://krmhuseyn-sys.github.io/qurubda-baki/
+Phone: boş burax
+
+======================================
+3. APP CONTENT (Policy > App content)
+======================================
+Privacy policy: https://krmhuseyn-sys.github.io/qurubda-baki/mexfilik.html
+Ads: No, my app does not contain ads
+App access: All functionality is available without special access
+Advertising ID: No
+Government app: No
+Financial features: My app doesn't provide any financial features
+Health: My app doesn't have any health features
+News app: No
+
+--- Target audience ---
+Yaş qrupları: 13-15, 16-17, 18 and over. 13-dən kiçikləri SEÇMƏ, yoxsa uşaq tətbiqlərinin sərt qaydaları gəlir.
+Appeal to children: No
+
+--- Content rating (IARC anketi) ---
+Email: oyunun Gmail-i. Category: Game
+Zorakılıq: insana, heyvana və ya qəhrəmana zərər YOXDUR. Yalnız maşınların toqquşması var, piyada həmişə kənara çəkilir.
+   Sual toqquşma və əşya zədəsi haqqındadırsa: Yes. İnsana zərər, qan, silah haqqındadırsa: No.
+Qorxu, cinsi məzmun, söyüş, narkotik, alkoqol, siqaret: No
+Qumar və təsadüfi qutu: No
+Users can interact: Yes (ləqəb hamıya görünür, dostların maşını yolda görünür). Söhbət və şəkil göndərmə yoxdur.
+Shares location: No (yalnız oyundakı yer görünür, GPS yoxdur)
+Digital purchases: No
+
+--- Data safety ---
+Does your app collect or share any of the required user data types? Yes
+Is all of the user data encrypted in transit? Yes
+Account creation: "Username and other authentication" kimi olanı seç (ləqəb + kod). Sual "How do users create accounts" olacaq.
+Delete account URL: https://krmhuseyn-sys.github.io/qurubda-baki/silmek.html
+Can users request that some data be deleted without deleting the account? No
+
+Seçilən məlumat növləri, hamısında: Collected = Yes, Shared = No
+  a) Personal info > User IDs
+     Processed ephemerally: No. Optional: Users can choose. Purpose: App functionality, Account management
+  b) App activity > Other actions   (oyunun yaddaşı, şəhərlərə çatma vaxtı)
+     Processed ephemerally: No. Optional: Users can choose. Purpose: App functionality
+  c) Device or other IDs   (internet ünvanının bir günlük şifrəli izi)
+     Processed ephemerally: No. Required. Purpose: Fraud prevention, security, and compliance
+Location, Contacts, Photos, Messages, Financial info və qalanları: SEÇMƏ.
+
+Niyə belədir: ləqəbsiz oynayanda bazaya adın yazılmır, ləqəb seçəndə yazılır. Supabase bizim adımızdan saxlayan xidmətdir, Google bunu
+"Shared" saymır. Üçüncünü ehtiyat üçün yazıram: artıq yazmaq zərərsizdir, az yazmaq qayda pozuntusudur.
+
+======================================
+4. BURAXILIŞ (Release)
+======================================
+App signing: Google-un təklif etdiyi "Google-generated key" qalsın.
+Fayl: qurubda-magaza.aab
+Release name: 1.0.0
+Release notes:
+<az-AZ>
+İlk sınaq versiyası: Bakının küçələri, Avropaya yol, 12 maşın, radio. Xətanı görəndə mənə yaz.
+</az-AZ>
+<en-US>
+First test version: the streets of Baku, the road to Europe, 12 cars, radio. Please write to me when something goes wrong.
+</en-US>
+
+======================================
+5. HAMIYA AÇMAZDAN ƏVVƏL MƏNİM İŞLƏRİM
+======================================
+- mexfilik.html və silmek.html səhifələrini sənin tərtibatçı adın və oyunun poçtu ilə tamamlayıb sayta qoymaq.
+- Ləqəblər hamıya göründüyü üçün rekordlar siyahısına "Şikayət et" düyməsi. Google istifadəçi məzmunu olan tətbiqlərdən bunu istəyir,
+  ləqəbi ayrıca yazmır, amma düymə olmasa, yoxlamada ilişmək riski var.
+- Mağazadakı imza açarının izi bilinəndən sonra dəvət linklərinin birbaşa tətbiqdə açılması. O vaxta qədər link brauzerdə açılır,
+  oradan və ya tətbiqdəki dəvət pəncərəsindən qoşulmaq olur.

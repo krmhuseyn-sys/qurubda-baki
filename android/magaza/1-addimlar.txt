@@ -1,0 +1,94 @@
+QÜRUBDA BAKI: PLAY STORE-A QƏDƏR ADDIMLAR
+26 dekabr 2026
+
+======================================
+A. SINAQ FAYLINI TELEFONA QUR
+======================================
+Bu, sınaq üçün olan tətbiqdir. Adı "Qürubda Sınaq"dır, mağazadakı oyunla qarışmır.
+
+1. Android telefonda Chrome ilə github.com-a öz hesabınla gir.
+2. Söhbətdə verdiyim linki aç, "qurubda-sinaq.apk" yüklənəcək (245 MB, Wi-Fi ilə yüklə).
+3. Yüklənən faylı aç. Telefon soruşsa, Chrome üçün "Bu mənbədən quraşdırmağa icazə ver" düyməsini aç.
+4. "Quraşdır" bas. Play Protect xəbərdarlıq etsə, "Yenə də quraşdır" seç: fayl hələ mağazadan gəlmədiyi üçün belə yazır.
+5. Oyunu aç. Sonra uçuş rejimini yandırıb bir də aç: internetsiz də işləməlidir.
+
+Yeni sınaq faylı verəndə əvvəl köhnə "Qürubda Sınaq"ı sil, yoxsa quraşdırılmır.
+
+======================================
+B. FPS-İ ÖLÇ (təxminən 1 dəqiqə)
+======================================
+1. Oyunu aç, bir az sür, sonra fasilə düyməsinə bas.
+2. "FPS sınağı" bas və telefona toxunma. Eyni küçə beş dəfə sürülür.
+3. "Göndər" və ya "Kopyala" bas, mətni mənə göndər.
+
+Mətndə telefonun modeli, keyfiyyət, FPS və ləngidən hissə yazılır. Sınaq qrafikanı yalnız ölçən anda dəyişir, sonda hər şey olduğu kimi qalır.
+
+======================================
+C. YALNIZ SƏNİN EDƏ BİLƏCƏYİN İŞLƏR
+======================================
+1. Oyun üçün ayrıca Gmail aç. Bu ünvan mağazada hamıya görünəcək, ona görə şəxsi poçtunu vermə.
+2. Tərtibatçı adı seç (məsələn, oyun studiyası adı kimi). Mağazada bu ad görünür.
+   Google onunla yanaşı sənəddəki əsl adını və ölkəni də göstərir. Tam ünvanın yalnız oyundan pul qazanmağa başlasan görünür.
+3. play.google.com/console ünvanında "Personal" (şəxsi) hesab aç.
+   - Qeydiyyat haqqı 25 dollardır, bir dəfə ödənilir. Əvvəlcədən yüklənən (prepaid) kart qəbul edilmir.
+   - Ödənişdən əvvəl bil: hesab təsdiqlənməsə və ya oyun qəbul olunmasa, bu pul qayıtmaya bilər.
+4. Şəxsiyyət vəsiqən ilə kimliyini, telefonunla isə Android cihazını təsdiqlə.
+5. Şərtləri və bəyanatları özün oxu və təsdiqlə. Bunları sənin əvəzinə edə bilmərəm.
+6. Mağaza açarını yarat və faylı imzala (D bölməsi).
+7. 12-dən çox sınaqçı yığ (E bölməsi). Bunu bu gündən başlamaq olar.
+
+Mənə yalnız tərtibatçı adını və oyunun yeni poçtunu yaz. Məxfilik və hesab silmə səhifələrini onlarla tamamlayacağam.
+Parol, kart nömrəsi, sənəd şəkli və kod göndərmə.
+
+======================================
+D. AÇAR VƏ MAĞAZA FAYLI (kompüterdə, Windows)
+======================================
+Mağaza faylı sənin açarınla imzalanmalıdır. Açar yalnız səndə qalır, GitHub-a və söhbətə düşmür.
+
+1. Başlat menyusunda "Terminal" aç, bu sətri yapışdır və Enter bas (pulsuz Java qurulur):
+   winget install EclipseAdoptium.Temurin.21.JDK
+2. "qurubda-magaza-imzasiz.aab" və "imzala.bat" fayllarını eyni qovluğa qoy.
+3. "imzala.bat"a iki dəfə bas. Birinci dəfə yeni parol soruşur, onu özün fikirləş.
+   Windows "naməlum proqram" yazsa: "Ətraflı", sonra "Yenə də işə sal".
+4. Sonda "HAZIRDIR" yazılır. Play Console-a "qurubda-magaza.aab" yüklənir.
+
+Açar harada saxlanır: Sənədlər > qurubda-acar. Bu qovluğu fləşkaya köçür, parolu kağıza yaz, ikisini ayrı yerdə saxla.
+İtsə nə olur: oyun itmir. Google əsl imza açarını özü saxlayır, səndəki yalnız yükləmə açarıdır. Play Console-da
+"App signing" səhifəsindən yeni yükləmə açarı istəyirsən, bir neçə gün yeni versiya yükləyə bilmirsən.
+Oğurlansa: dərhal eyni yerdən dəyişdir. Açar tək bəs etmir, oğruya Play Console hesabın da lazımdır.
+
+======================================
+E. 12 NƏFƏRLİK, 14 GÜNLÜK SINAQ
+======================================
+Yeni şəxsi hesab üçün Google-un qaydası: ən azı 12 nəfər qapalı sınağa qoşulub 14 gün ARDICIL qalmalıdır.
+Biri çıxsa və say 12-dən aşağı düşsə, günlər yenidən sayıla bilər. Ona görə 15-20 nəfər yığ.
+
+1. Sınaqçılar: Android telefonu və Google hesabı olan dostlar, qrup yoldaşları, qohumlar. Onlardan Play Store-da işlətdikləri Gmail ünvanını al.
+   Pulla sınaqçı satan xidmətlərdən uzaq dur: saxta sınaq hesabın bağlanmasına səbəb ola bilər.
+2. Əvvəl daxili sınaq: Test and release > Testing > Internal testing. Faylı yüklə, siyahıya özünü və 1-2 dostunu yaz.
+   Dəqiqələr içində açılır, amma 14 günə sayılmır. Məqsəd mağazadan gələn faylın telefonda açıldığını görməkdir.
+3. Mağaza səhifəsini və formaları doldur (2-magaza-formalari.txt).
+4. Qapalı sınaq: Test and release > Testing > Closed testing > Manage track > Testers > Create email list. Ünvanları yaz.
+   Ölkələr: Azərbaycan və sınaqçıların olduğu ölkələr. Sonra həmin faylı buraxılışa əlavə et və yoxlamaya göndər.
+5. Google təsdiqləyəndən sonra "Copy link" çıxır. Bu linki sınaqçılara göndər (mətn aşağıdadır).
+6. 14 gün ərzində: gün aşırı kim qoşulub deyə bax, tapılan xətaları mənə yaz. Mən düzəldirəm, sən yeni versiyanı yükləyirsən.
+   Kimin nə dediyini və nəyin düzəldiyini bir yerə yaz, Google sonda bunu soruşur.
+7. 14 gün tamam olanda Dashboard-da "Apply for production" düyməsi açılır. Cavabları birlikdə yazarıq.
+8. Google cavab verəndən sonra oyunu hamıya aç.
+
+SINAQÇIYA MESAJ (köçür və göndər):
+Salam! Bakıda maşın sürmək oyunu düzəltmişəm, Play Store-a çıxması üçün 12 nəfər 14 gün sınamalıdır. Kömək edərsən?
+1) Play Store-da işlətdiyin Gmail ünvanını mənə yaz.
+2) Sənə link göndərəcəyəm, "Become a tester" bas və oyunu Play Store-dan qur.
+3) 14 gün silmə və sınaqdan çıxma, arabir aç, bir az sür. Nə xoşuna gəlmədi, mənə yaz.
+
+TƏXMİNİ VAXT (mənim təxminimdir, Google dəqiq söz vermir):
+hesab və kimlik təsdiqi 2-7 gün, ilk yoxlama 7 günə qədər, sınaq 14 gün, son müraciət 7 günə qədər.
+Cəmi təxminən 4-5 həftə.
+
+"APPLY FOR PRODUCTION" SUALLARINA HAZIRLIQ
+Uydurma cavab yazma, real qeydlərindən istifadə et:
+- Sınaqçıları necə tapdın, neçəsi axıra qədər qaldı?
+- Oyunun hansı hissələrini işlətdilər (Bakı, şəhərlərə yol, dostlarla sürmək)?
+- Ən çox hansı rəyi verdilər və nəyi düzəltdin?
+- Oyun kimin üçündür və başqalarından fərqi nədir? Cavab: real Bakı küçələri, oradan Avropaya yol, internetsiz də işləyir.

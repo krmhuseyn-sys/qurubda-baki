@@ -4,7 +4,7 @@ name: Android
 on:
   workflow_dispatch:
   push:
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '!android/magaza/**', '!android/imza/**', '.github/workflows/android.yml']
 permissions:
   contents: read
 concurrency: { group: 'android-${{ github.ref }}', cancel-in-progress: true }

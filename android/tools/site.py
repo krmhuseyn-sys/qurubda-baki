@@ -14,6 +14,9 @@ PATCH = [
     ('window.__game = { VKIND,', 'window.__game = { pace, VKIND,'),
 ]
 
+# The letter ı lies in the font's first file, but the page looks for it in the second and so draws it with another font. Left alone once the game itself has this right.
+LETTER = [('unicode-range:U+0000-00FF,U+2000', 'unicode-range:U+0000-00FF,U+0131,U+2000'), ('unicode-range:U+0100-02BA', 'unicode-range:U+0100-0130,U+0132-02BA')]
+
 if os.path.isdir(out): shutil.rmtree(out)
 os.makedirs(out)
 for n in sorted(os.listdir(top)):
@@ -27,6 +30,8 @@ t = open(p, encoding='utf-8').read()
 for a, b in PATCH:
     if t.count(a) != 1: sys.exit(f'site.py: found {t.count(a)} times instead of once: {a[:60]}')
     t = t.replace(a, b)
+if 'U+0131' not in t:
+    for a, b in LETTER: t = t.replace(a, b)
 open(p, 'w', encoding='utf-8', newline='\n').write(t)
 for n in os.listdir(os.path.join(here, '..', 'overlay')): shutil.copy2(os.path.join(here, '..', 'overlay', n), os.path.join(out, n))
 
