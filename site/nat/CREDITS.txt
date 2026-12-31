@@ -1,0 +1,4 @@
+Trees, bushes and rocks: photo scans from Poly Haven (https://polyhaven.com), licence CC0 1.0, thinned and baked for this game.
+island_tree_01, island_tree_02, tree_small_02, jacaranda_tree, fir_tree_01, pine_tree_01, searsia_burchellii, searsia_lucida, othonna_cerarioides,
+rock_moss_set_01, rock_moss_set_02, boulder_01, namaqualand_boulder_02, _03, _05, rock_face_01, rock_face_02, namaqualand_cliff_02
+by Rico Cilliers, Rob Tuytel, Jenelle van Heerden, James Ray Cock, Dario Barresi, Greg Zaal and others at Poly Haven.
