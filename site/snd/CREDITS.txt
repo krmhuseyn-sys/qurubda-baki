@@ -1,0 +1,11 @@
+Recordings: OpenGameArt entries offered under CC0 1.0, taken from the CC0 copies at https://github.com/zuujis-cc0 .
+Changed: cut into loops, filtered, encoded again.
+  rain.mp3  AMB Rain Loop 2, Kresiek The Furry, https://opengameart.org/content/amb-rain-loop-2
+  rainb.mp3  Rain (loopable), Ylmir, https://opengameart.org/content/rain-loopable
+  city.mp3  High traffic road sounds, IgnasD, https://opengameart.org/content/high-traffic-road-sounds
+  wind.mp3  windy ambient noise, Some Weirdo, https://opengameart.org/content/windy-ambient-noise
+  cric.mp3  Crickets Ambient Noise, Wolfgang_, https://opengameart.org/content/crickets-ambient-noise-loopable
+  bird.mp3  Forest bird sounds, pauliuw, https://opengameart.org/content/forest-bird-sounds
+  sea.mp3  Beach Ocean Waves, qubodup, https://opengameart.org/content/beach-ocean-waves
+  thun.mp3  Rain + Long Thunder, WuxiaScrub, https://opengameart.org/content/rain-long-thunder
+Engines (four, six, suv, v8, v12 .wav): calculated for this game, no recording.

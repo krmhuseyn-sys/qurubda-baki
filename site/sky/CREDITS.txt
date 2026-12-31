@@ -1,0 +1,19 @@
+Skies: photographs from Poly Haven (the "pure sky" editions), CC0 1.0. Changed: tone, brightness and mapping of the game, turned to the game's sun.
+  mor1  https://polyhaven.com/a/table_mountain_1_puresky
+  mor2  https://polyhaven.com/a/hilly_terrain_01_puresky
+  mor3  https://polyhaven.com/a/scythian_tombs_puresky
+  noon1  https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+  noon2  https://polyhaven.com/a/sunflowers_puresky
+  noon3  https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky
+  noon4  https://polyhaven.com/a/aristea_wreck_puresky
+  sun1  https://polyhaven.com/a/belfast_sunset_puresky
+  sun2  https://polyhaven.com/a/table_mountain_2_puresky
+  sun3  https://polyhaven.com/a/evening_road_01_puresky
+  sun4  https://polyhaven.com/a/wasteland_clouds_puresky
+  sun5  https://polyhaven.com/a/qwantani_sunset_puresky
+  grey1  https://polyhaven.com/a/overcast_soil_puresky
+  grey2  https://polyhaven.com/a/mud_road_puresky
+  grey3  https://polyhaven.com/a/kloofendal_overcast_puresky
+  grey4  https://polyhaven.com/a/industrial_sunset_puresky
+  grey5  https://polyhaven.com/a/snow_field_puresky
+  mist1  https://polyhaven.com/a/kloofendal_misty_morning_puresky

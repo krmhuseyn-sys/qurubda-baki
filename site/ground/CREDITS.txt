@@ -1,0 +1,9 @@
+Ground from photographs, all CC0 1.0. Changed: shade worked in, low waves taken out, resized.
+  grass  https://ambientcg.com/a/Grass004
+  dry  https://polyhaven.com/a/grass_path_2
+  stony  https://polyhaven.com/a/rocky_trail
+  leaves  https://polyhaven.com/a/forest_leaves_02
+  soil  https://polyhaven.com/a/farm_soil
+  sand  https://ambientcg.com/a/Ground080
+  rock  https://ambientcg.com/a/Rock016
+  gravel  https://polyhaven.com/a/gravel_ground_01
