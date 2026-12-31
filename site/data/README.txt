@@ -1,4 +1,4 @@
-Processed map data of central Baku used by the game "Üçüncü Skamya"
+﻿Processed map data of central Baku used by the game "Üçüncü Skamya"
 
 Licence and credit
   This data set is derived from OpenStreetMap data as published by Overture Maps

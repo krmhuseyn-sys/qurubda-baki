@@ -1,4 +1,4 @@
-Scaled-down roads of Azerbaijan, Türkiye with its Black Sea coast, Georgia, southern Russia, Greece, the Adriatic coast, Italy, France, Geneva, Belgium and the Netherlands, used by the game "Üçüncü Skamya"
+﻿Scaled-down roads of Azerbaijan, Türkiye with its Black Sea coast, Georgia, southern Russia, Greece, the Adriatic coast, Italy, France, Geneva, Belgium and the Netherlands, used by the game "Üçüncü Skamya"
 
 Licence and credit
   Roads, town streets, buildings, water and land use are derived from OpenStreetMap
